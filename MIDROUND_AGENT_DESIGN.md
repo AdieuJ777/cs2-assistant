@@ -1,5 +1,8 @@
 # Mid-round Agent 设计
 
+> **状态（2026-10-23）：已实现。** 代码见 `live/midround/`，接口与限制见
+> `live/README.md`。本文保留设计记录；若与当前实现冲突，以代码和 README 为准。
+>
 > 目标：玩家按下热键，在 100ms 内得到一条**简短、可执行**的中期指令。
 >
 > 架构：**快反射 + 慢思考**。内核负责即时反应，LLM 在后台从候选里选择并组织语言，缓存结果供热键读取。
@@ -484,28 +487,32 @@ LLM 只在以下情况调用：
 
 ---
 
-## 12. 实现模块（下一步，不写代码）
+## 12. 实现模块（已落地）
 
 ```text
-live/
+live/midround/
 ├── state_card.py        # 状态卡构建
 ├── route_graph.py       # Dust2 CT 拓扑与路径搜索
 ├── candidate_builder.py # 候选生成
 ├── plan_cache.py        # 指纹、TTL、缓存
-├── llm_planner.py       # prompt、schema、校验、超时
-├── hotkey_listener.py   # 全局热键
-└── tests/
+├── agent.py             # 快循环 + 后台 LLM 慢循环
+├── validator.py         # LLM 输出校验
+├── llm_planner.py       # prompt、后端、超时/重试
+├── logging.py           # plan/plan_llm/plan_outcome 日志
+├── hotkey.py            # 全局热键
+└── ticker.py            # always-on-top 单屏显示
 ```
 
 服务端新增：
 
-- `POST /plan` 或热键监听直接调用
-- `GET /plan` 供网页显示
-- shadow log 增加 plan/outcome 记录
+- `POST /agent/hotkey`（只读缓存，立即返回）
+- `GET /plan` 供网页/ticker 显示
+- `GET /agent/status`、`GET/POST /agent/config`
+- shadow log 增加 `plan` / `plan_llm` / `plan_outcome` 记录
 
 ---
 
-## 13. 待确认
+## 13. 设计阶段待确认项（当前实现的选择见代码和 README）
 
 1. 路线图的初始版本是否按上面的节点手工维护？
 2. `WAIT` 是否允许作为候选（信息不足时）？

@@ -28,21 +28,24 @@ uv run --with mss --with pillow --with numpy --with scipy python live/radar_capt
 # 4. open http://127.0.0.1:3000
 ```
 
-The page shows buy/save advice during freeze time and `HOLD` / `ROTATE_*`
-during live rounds when an enemy is visible on the radar. See
-[live/README.md](live/README.md) for calibration and troubleshooting; the
-Chinese quick start is in [README.zh-CN.md](README.zh-CN.md).
+`gsi_server.py` starts with the Ollama backend by default; add
+`--llm-backend none` to run the deterministic template only. The page shows
+buy/save advice during freeze time and, when the radar feed shows an enemy, the
+cached mid-round call. See [live/README.md](live/README.md) for calibration,
+endpoints and troubleshooting; the Chinese quick start is in
+[README.zh-CN.md](README.zh-CN.md). Radar dependencies are listed in
+`requirements-radar.txt`.
 
-## What we are trying to prove first
+## What the project set out to test
 
 The core hypothesis is not "an LLM can talk about CS2". It is:
 
 > Given only information a live player can see, can the agent make decisions
 > that are measurably better than a simple rule baseline?
 
-Before building perception, real-time plumbing, or an overlay, we need a
-benchmark that can answer this. The first benchmark is deliberately narrow:
-**infer the enemy (T) buy type before a round**.
+The project started from that question rather than from perception or overlay
+work. The first benchmark was deliberately narrow: **infer the enemy (T) buy
+type before a round**.
 
 ## What we learned from the data audit
 
@@ -65,9 +68,11 @@ Consequences:
 | Teammate utility-aware advice | **No** (no utility inventory) |
 | CT setup / rotation analysis | **Yes**, at team level |
 
-The first benchmark therefore tests the enemy-economy inference layer only.
-Individual buy/save and enemy-position benchmarks need new data: raw demos
-parsed with Awpy, or GSI logs from real matches.
+The repo now has three benchmark tracks. `economy_inference` uses the released
+TAGNet CT data; `action_selection` uses the same data plus follow-up policy
+fixes; `enemy_visibility` parses 9 Awpy demos to test radar-derived enemy
+information. Individual buy/save is handled live by the GSI rule engine; a
+benchmark on the user's own GSI logs is still missing.
 
 ## Layout
 
@@ -75,55 +80,83 @@ parsed with Awpy, or GSI logs from real matches.
 cs2-assistant/
 ├── benchmarks/
 │   ├── economy_inference/
-│   │   ├── run.py              # builds the benchmark and runs baselines
+│   │   ├── run.py              # round table + baselines (GroupKFold)
 │   │   ├── run_llm.py          # LLM arm through STP (zero-shot / rules / hybrid)
 │   │   ├── ollama_backend.py   # native Ollama backend for STP
-│   │   └── README.md           # design, leakage controls, results
+│   │   └── README.md
 │   ├── action_selection/
 │   │   ├── run.py              # 13,560 CT next-move decisions + baselines
-│   │   ├── run_llm.py          # LLM next-action arm through STP
-│   │   └── README.md           # design, results, failure modes
+│   │   ├── run_llm.py          # LLM next-action arm
+│   │   ├── run_ablation.py     # feature-set ablation
+│   │   ├── run_natural_eval.py # natural 92%-HOLD evaluation
+│   │   ├── run_two_stage.py    # ROTATE/HOLD + destination policy
+│   │   ├── run_temporal.py     # previous-window features
+│   │   ├── run_explain.py      # model proposes, LLM explains
+│   │   └── README.md
 │   └── enemy_visibility/
 │       ├── visibility.py       # FOV + LOS + smoke proxy
 │       ├── build_dataset.py    # fixed-snapshot v1
 │       ├── build_event_dataset.py  # event-driven v2 (3 s / 5 s)
+│       ├── run_enemy_features.py   # fixed-snapshot baseline
 │       ├── run_event_policy.py # base vs +radar on spot events
 │       ├── run_controls.py     # permutation / noise controls
 │       ├── audit_labels.py     # rotation vs reposition audit
-│       └── export_event_policy.py  # export live artifact
-├── live/                    # buy/save coach + mid-round shadow
+│       ├── export_event_policy.py  # export live artifact
+│       └── README.md
+├── live/                    # GSI server + radar + mid-round agent
 │   ├── advisor.py           # deterministic freeze-time rules
-│   ├── gsi_server.py        # GSI + /radar + Chinese page + shadow log
+│   ├── gsi_server.py        # GSI + /radar + page + shadow log
 │   ├── area_lookup.py       # stdlib world -> macro area
 │   ├── rotation_policy.py   # stdlib inference for the exported model
 │   ├── radar_calibrate.py   # screenshot -> world transform
 │   ├── radar_parser.py      # radar dots + A/B label localization
 │   ├── radar_capture.py     # mss screen capture -> /radar
 │   ├── build_area_grid.py   # world position -> macro area grid
-│   ├── analyze_shadow.py    # advice/outcome metrics
+│   ├── analyze_shadow.py    # advice/plan/outcome metrics
 │   ├── compare_live_features.py  # live vs training feature drift
 │   ├── demo_radar_feeder.py # end-to-end demo replay
+│   ├── midround/            # state card, routes, candidates, cache, LLM
 │   ├── models/              # rotation policy, radar configs, area grid
 │   ├── gsi_config/          # CS2 GSI config file
-│   └── README.md            # setup and limitations
-├── data/                   # generated benchmark data
-└── results/                # generated baseline results
+│   ├── tests/               # 157 unit tests
+│   └── README.md            # setup, endpoints and limitations
+├── data/                    # generated benchmark data
+├── results/                 # generated metrics, predictions and summaries
+├── README.zh-CN.md          # Chinese quick start
+├── PROJECT_SUMMARY.md       # phase history and experiment conclusions
+├── PROJECT_SUMMARY_2.md     # current feature/status summary
+├── MIDROUND_AGENT_DESIGN.md # mid-round agent design record
+├── MIDROUND_AGENT_IMPLEMENTATION_PLAN.md
+└── requirements*.txt
 ```
 
-## Run
+## Run the benchmarks
 
 ```bash
 cd cs2-assistant
-uv run --with pandas --with pyarrow --with scikit-learn \
-  python benchmarks/economy_inference/run.py
+pip install -r requirements.txt
+
+# economy inference (writes rounds.parquet + baselines.json)
+python benchmarks/economy_inference/run.py
+
+# action selection (writes decisions.parquet + the balanced sample_100)
+python benchmarks/action_selection/run.py
+
+# enemy-visibility event dataset and policy (needs the external parsed demos)
+python benchmarks/enemy_visibility/build_event_dataset.py --horizon-seconds 5
+python benchmarks/enemy_visibility/run_event_policy.py \
+  --data data/enemy_visibility/event_decisions_5s.parquet \
+  --output results/enemy_visibility/event_policy_5s.json
 ```
 
-The script reads the TAGNet processed data from
-`../TAGNet-CS2-main/data/processed/dust2_ct_5snap`, writes the benchmark table
-to `data/economy_inference/rounds.parquet`, and writes baseline metrics to
-`results/economy_inference/baselines.json`.
+The scripts read the processed TAGNet data from
+`../TAGNet-CS2-main/data/processed/dust2_ct_5snap`; the enemy-visibility
+scripts read `../TAGNet-CS2-main/data/parsed/` and the demo-derived files.
+The LLM arms additionally need the STP framework (`kkk`) and a local Ollama
+server; see `requirements-llm.txt` and the benchmark READMEs. Each benchmark
+README lists its full command set and outputs.
 
-## Current result (pilot)
+## Economy benchmark (pilot)
 
 664 rounds with usable lag features; 5-fold GroupKFold by match:
 
@@ -184,7 +217,7 @@ catastrophic.
 balanced accuracy is only 0.302 and its rotation recall is 0.150; it collapses
 to HOLD and misses 85% of real rotations. Feature ablation shows that removing
 the features CV cannot provide costs only 3-4 points. So the bottleneck is the
-action policy/calibration, not perception.
+action policy/calibration, not the missing CV features.
 
 **Two-stage follow-up:** stage 1 (ROTATE vs HOLD, class-weighted) plus stage 2
 (destination, trained only on true rotations) fixes the collapse. Stage 2 reaches
@@ -226,12 +259,14 @@ become false rotations and 33.6% of rotations are missed.
 
 The policy is exported to `live/models/rotation_policy.json` and runs in the
 live server with a stdlib-only implementation. The server refuses to give a
-rotation call without a fresh `/radar` feed; it does not guess from CT state.
+rotation call without a fresh `/radar` feed, at least one visible enemy, and
+teammate data; it does not guess from CT state.
 
-**Conclusion:** the LLM should not select actions. The two-stage policy is a
-viable candidate for live rotation advice; event-driven radar data is the right
-input, but the live radar producer and a cost-sensitive operating point are
-still missing.
+**Conclusion:** the LLM should not freely select actions; in the mid-round agent
+it is restricted to choosing among pre-generated, validated candidates. The
+two-stage policy is a viable candidate for live rotation advice. The live radar
+producer exists (`live/radar_capture.py`) and feeds `/radar`; the remaining gaps
+are a cost-sensitive operating point and live validation.
 
 ### Model proposes, LLM explains (follow-up)
 
@@ -256,7 +291,7 @@ a place in the product.
 1. **Collect a clean shadow session.** Play 3-5 live rounds with the current
    build, then review `live/shadow_log.jsonl` with `analyze_shadow.py`. The
    first session showed a strong HOLD bias; the `seconds_since_freeze` input
-   bug (constant 115) is now fixed and needs re-measurement.
+   bug (constant 115) is fixed and needs re-measurement.
 2. **Fix live feature drift.** `compare_live_features.py` currently shows
    `enemy_alive_count` fixed at 5 and teammate health fixed at 100. Read real
    enemy alive counts / teammate health from the HUD next.
@@ -275,13 +310,14 @@ a place in the product.
    architecture is: statistical model → recommendation; LLM → explanation /
    interaction. If not, use the template and keep the LLM for free-form
    questions / post-round review.
-8. Collect GSI logs from the user's own matches for the individual buy/save
+8. Collect GSI logs from the user's own matches for an individual buy/save
    benchmark (GSI gives exact self money/weapons/utility).
-9. Parse raw demos with Awpy for T-player positions, kill feed and utility, to
-   build the enemy/team masked-replay benchmark.
-10. Only after shadow mode passes: a narrow live rotation prompt.
+9. Validate the rotating-radar and HUD-scale paths in a full live session; the
+   current calibration defaults assume a fixed, centred radar.
+10. Only after shadow validation: present the rotation call as an in-game
+    prompt rather than a shadow-only card.
 
-## Live prototype: buy/save + mid-round shadow
+## Live prototype: buy/save + mid-round agent
 
 ### v1: GSI-only buy/save coach
 
@@ -319,6 +355,28 @@ rate, binary rotate precision/recall/false/missed rates and a spot-event subset;
 `compare_live_features.py` compares live feature means with the training event
 dataset.
 
+### v3: mid-round agent (template + optional LLM)
+
+`live/midround/` turns GSI + radar into a short, cached call:
+
+- `GET /plan` returns the latest call with age, source (`template` / `llm`) and
+  freshness;
+- `POST /agent/hotkey` returns the cache immediately and never waits for a
+  model; `POST /agent/refresh` rebuilds the template plan; `GET /agent/status`
+  exposes cache and error counters;
+- the state card, Dust2 route graph, legal candidate builder, plan cache (2 s
+  fresh / 4 s max age) and validator live in `live/midround/`;
+- the optional LLM (Ollama or any OpenAI-compatible endpoint) may only choose
+  one existing candidate and rephrase it. Invalid, timed-out or late output
+  falls back to the template plan;
+- `live/midround/ticker.py` is an always-on-top one-screen display, and
+  `live/midround/hotkey.py` listens for a mouse/key hotkey. Neither injects
+  input into the game.
+
+The mid-round agent is implemented but still at the shadow/validation stage.
+See [live/README.md](live/README.md) for the endpoint contracts and safety
+rules.
+
 Limitations:
 
 - teammate health and enemy alive count are not read from the HUD yet (defaults
@@ -329,12 +387,17 @@ Limitations:
 - the A/B-label transform can follow a rotating radar in principle, but this has
   not been validated in a full live session; a different HUD scale still needs a
   new calibration;
+- the stage-1 operating point is fixed at 0.6 and is not yet cost-optimised;
+- `HOLD_ANGLE` is only a posture flag; specific hold angles are not modelled;
+- buy/save uses deterministic rules only; the optional LLM is limited to the
+  mid-round candidate selection;
 - no teammate/enemy economy, no individual history, CT only, Dust2 only,
   prices are hand-written;
 - no win-rate improvement has been demonstrated.
 
-Tests: `python -m unittest discover -s live/tests -t .` — 30 tests; 8 radar
-parser tests need Pillow/numpy/scipy and skip in the stdlib-only run.
+Tests: `python -m unittest discover -s live/tests -t .` — 157 tests. The vision
+and screenshot tests need Pillow/numpy/scipy and skip when those packages or
+the screenshot fixtures are missing; the rest are standard-library only.
 
 ## STP fit note
 
@@ -351,9 +414,13 @@ The LLM arm is built as an STP task, not an ad-hoc script:
   not honour `think: false` for Qwen3, so the model spent the whole token budget
   on hidden reasoning and returned empty content. The native `/api/chat`
   endpoint with `think: false` and `format: json` works.
-- The DAG was sufficient for a two-step decision task. For the live assistant,
-  the remaining gaps are reactive triggers, cross-run match state, and
-  single-flight/staleness handling — not the decision workflow itself.
+- The DAG was sufficient for a two-step decision task. The live mid-round agent
+  now adds reactive triggers, cross-run match state, plan caching and
+  single-flight/staleness handling; the remaining work is live validation, not
+  the decision workflow itself.
+- STP is used by the benchmark LLM arms only. The live mid-round LLM planner
+  (`live/midround/llm_planner.py`) is a separate stdlib/`urllib` implementation
+  so the server does not depend on the framework.
 
 ## Non-goals (for now)
 

@@ -1,41 +1,49 @@
-# Live v1: GSI-only buy/save coach (Dust2 CT)
+# Live prototype: buy/save coach + mid-round agent (Dust2 CT)
 
-This is the first **live, in-game** prompt. It is deliberately narrow:
+The live prototype has three layers:
 
-- Dust2, CT side, solo queue (v1);
-- reads only the official Counter-Strike 2 Game State Integration (GSI) data;
-- gives a **freeze-time buy/save recommendation** and a coarse enemy-economy
-  prior;
-- does **not** use the LLM, the TAGNet model, or any trained model.
+- **v1 — freeze-time buy/save**: deterministic rules over official
+  Counter-Strike 2 Game State Integration (GSI) data;
+- **v2 — mid-round rotation advice**: screen-radar capture plus the exported
+  5 s two-stage policy, with outcomes logged in shadow mode;
+- **v3 — mid-round agent**: a state card → legal candidates → cached plan
+  pipeline. A template plan is always available; an optional LLM may choose
+  among the existing candidates and rephrase them.
 
 It never reads game memory, never reads spectator-only `allplayers`, and never
-sends input to the game. GSI is Valve's official local HTTP feed.
+sends input to the game. GSI is Valve's official local HTTP feed; the radar
+reader only captures pixels.
 
-## Why this scope
+## Scope and design rules
 
 GSI exposes the local player's state plus global match state. For a live player
 it does **not** expose teammate money/positions, enemy positions, enemy economy,
-the kill feed or voice comms. A buy/save decision only needs the player's own
-money/loadout and the round context, so it is the one useful prompt we can ship
-with GSI alone.
+the kill feed or voice comms. Buy/save only needs the player's own
+money/loadout and round context, so it ships with GSI alone. Rotation advice
+needs teammate/enemy positions, which is why v2 adds local radar capture and
+refuses to answer when `/radar` is missing or stale.
 
-The benchmark models (economy tree, action random forest) are not used here
-because their inputs include team-level economy and teammate positions that GSI
-does not provide. Using them live would require a screen/radar perception layer
-that is not built yet.
+The v1 buy/save prompt uses deterministic rules, not the benchmark models: the
+economy tree expects team-level economy that GSI does not provide. The v2
+rotation card uses the exported event-driven policy; the v3 LLM never makes a
+free-form decision.
 
 ## What you see
 
 A local page at `http://127.0.0.1:3000` with:
 
-- recommendation: `FULL BUY`, `HALF BUY`, `SAVE`, `PISTOL BUY`, etc.;
+- buy/save recommendation: `FULL BUY`, `HALF BUY`, `SAVE`, `PISTOL BUY`, etc.;
 - a shopping list with estimated prices and the money left;
+- a mid-round call (`HOLD` / `ROTATE_*`) with source (`template` / `llm`),
+  freshness, confidence and reason when the radar feed shows an enemy;
 - round, score, phase and timer;
 - enemy prior (`eco or force`, `half/full`, `unknown`) with **low** confidence;
-- warnings (no defuse kit, teammate economy unknown, non-Dust2 map, etc.).
+- warnings (no defuse kit, teammate economy unknown, non-Dust2 map, etc.);
+- a **模型接入** panel for the optional LLM backend.
 
-The page auto-refreshes every 0.5 s. Put it on a second monitor; it is not an
-overlay and does not inject into the game.
+The page polls `/state` every 0.5 s and `/plan` every 250 ms. It is not an
+injected overlay; use it on a second monitor or run the always-on-top ticker
+described below.
 
 ## Mid-round rotation advisor (v2, experimental)
 
@@ -53,8 +61,9 @@ server does not need scikit-learn.
 
 **It refuses to guess without radar.** GSI alone does not expose teammates or
 enemy positions, so the rotation card stays at `NO_RADAR` until a local
-perception module posts data to `POST /radar`. This is deliberate: the policy
-was trained with radar features and is out of distribution without them.
+perception module posts data to `POST /radar`, at least one enemy is visible,
+and teammate positions are present. This is deliberate: the policy was trained
+with radar features and is out of distribution without them.
 
 ### Radar feed contract
 
@@ -126,6 +135,9 @@ Important:
   position from the two A/B bomb-site labels on the radar every frame. The
   `"player_position" "1"` cfg section is harmless but is not required for the
   rotation card.
+- Keep `cl_radar_rotate 0` unless you are recalibrating and testing: the
+  parser derives rotation from the A/B labels, but the live-validated path
+  assumes a fixed radar.
 - If the game resolution differs from the calibration resolution, the capture
   prints a warning and detection will be wrong; either set the game to the
   calibrated resolution or recalibrate with a clean screenshot.
@@ -153,8 +165,8 @@ detected rings. See `requirements-radar.txt` for the optional dependencies.
 ### Mid-round agent (M2: template plan)
 
 `live/midround/` turns GSI + radar into one short, executable call and caches
-it. M2 has no LLM yet: the kernel's first legal candidate becomes the template
-plan, so the hotkey path stays available while the LLM work is built.
+it. The M2 template path has no LLM: the kernel's first legal candidate becomes
+the plan, and it remains the fallback when the LLM is disabled or fails.
 
 Endpoints:
 
@@ -341,7 +353,9 @@ events.
    - `C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\cs2\cfg\`
    - `<your Steam library>\steamapps\common\Counter-Strike Global Offensive\game\cs2\cfg\`
 2. Copy `live/gsi_config/gamestate_integration_cs2assistant.cfg` there.
-3. Change the token in **both** the cfg and the server command, e.g. `my-secret`.
+3. Change the token in the installed cfg and the server command, e.g.
+   `my-secret`. If you also run `radar_capture.py` or the hotkey/ticker, pass
+   the same token there (three places total).
 4. Start the server **before** launching CS2:
 
    ```bash
@@ -396,12 +410,13 @@ tests use a fake backend, so they do not need Ollama.
   default top-left radar, `cl_radar_always_centered 1`. The capture
   auto-selects a config by screen size. Fullscreen-windowed mode uses the
   desktop resolution, not the in-game resolution. The A/B-label transform
-  handles a rotating radar, but a different HUD scale/resolution still needs a
-  new calibration.
+  derives the map rotation from the two labels, so a rotating radar is handled
+  in principle, but live testing and calibration still assume a fixed radar;
+  a different HUD scale/resolution also needs a new calibration.
 - Teammate health and enemy alive count are not read from the radar yet; they
   use conservative defaults and raise warnings.
-- Without a fresh `/radar` feed the rotation card stays at `NO_RADAR`; this is
-  a hard safety rule, not a bug.
+- Without a fresh `/radar` feed, or without a visible enemy, the rotation card
+  stays at `NO_RADAR`; this is a hard safety rule, not a bug.
 - The rotation policy is trained on 9 professional demos and a 2D geometry
   proxy; it has not been validated in live ranked play.
 - At the 0.6 operating point the 5 s policy has ~0.54 rotation precision,
@@ -412,15 +427,19 @@ tests use a fake backend, so they do not need Ollama.
 - Round history is in memory; restarting the server resets the loss-streak prior.
 - Prices and buy rules are hand-written; they are not learned from the user's
   matches.
-- Not an overlay; it is a browser page.
+- Not an injected overlay; it is a browser page (or the separate always-on-top
+  ticker).
 
 ## Next
 
-- Run a full shadow session and review `shadow_log.jsonl` (advice + 5 s
-  outcomes) before showing any prompt in-game.
-- Support `cl_radar_rotate 1` (yaw-aware transform) or keep documenting the
-  fixed-radar requirement.
-- Parse teammate health and alive counts from the HUD/top bar.
+- Collect a clean shadow session with the `seconds_since_freeze` fix and review
+  `shadow_log.jsonl` (advice/plan + 3/5 s outcomes) before showing prompts
+  in-game.
+- Validate `cl_radar_rotate 1` and non-default HUD scales in a real session.
+  The A/B-label transform derives rotation, but calibration currently assumes
+  a fixed radar.
+- Parse teammate health and enemy alive count from the HUD/top bar.
+- Choose a cost-sensitive stage-1 threshold instead of the fixed 0.6.
 - Add post-plant timing and bomb-site context to the rotation state.
-- Add an optional grounded explanation from the LLM after the deterministic
+- Add a grounded explanation from the LLM after the deterministic
   recommendation is fixed.

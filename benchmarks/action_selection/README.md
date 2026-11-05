@@ -258,12 +258,30 @@ check against the template.
 
 ```bash
 cd cs2-assistant
+
+# base benchmark: builds the decision table and the balanced 100-row sample
 uv run --with pandas --with pyarrow --with scikit-learn \
   python benchmarks/action_selection/run.py
 
+# offline follow-ups (no LLM)
+uv run --with pandas --with pyarrow --with scikit-learn \
+  python benchmarks/action_selection/run_ablation.py
+uv run --with pandas --with pyarrow --with scikit-learn \
+  python benchmarks/action_selection/run_natural_eval.py
+uv run --with pandas --with pyarrow --with scikit-learn \
+  python benchmarks/action_selection/run_two_stage.py
+uv run --with pandas --with pyarrow --with scikit-learn \
+  python benchmarks/action_selection/run_temporal.py
+
+# LLM arm (needs kkk + a local Ollama server)
 uv run --with pandas --with pyarrow --with scikit-learn \
   --with pydantic --with jsonschema \
   python benchmarks/action_selection/run_llm.py
+
+# model proposes, LLM explains (50 decisions)
+uv run --with pandas --with pyarrow --with scikit-learn \
+  --with pydantic --with jsonschema \
+  python benchmarks/action_selection/run_explain.py --per-class 10
 ```
 
 Outputs:
@@ -271,5 +289,17 @@ Outputs:
 - `data/action_selection/decisions.parquet`
 - `data/action_selection/sample_100.parquet`
 - `results/action_selection/baselines.json`
+- `results/action_selection/feature_ablation.json`
+- `results/action_selection/natural_distribution_eval.json`
+- `results/action_selection/two_stage_policy.json`
+- `results/action_selection/temporal_policy.json`
 - `results/action_selection/llm_predictions.parquet`
 - `results/action_selection/llm_metrics.json`
+- `results/action_selection/llm_explanations.parquet`
+- `results/action_selection/llm_explain_metrics.json`
+- `results/action_selection/human_review_explanations.csv`
+
+The LLM scripts import the shared native Ollama backend from
+`benchmarks/economy_inference/ollama_backend.py`; `kkk` is the separate STP
+framework, installed from a sibling checkout or its GitHub repository (see
+`requirements-llm.txt`).

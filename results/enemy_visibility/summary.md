@@ -159,6 +159,7 @@ visible enemy; otherwise it returns `NO_RADAR` / `NO_TEAMMATE_DATA`.
 2. Model radar fade (live radar keeps a dot briefly after sight is lost).
 3. Tune the stage-1 threshold to the product cost of false vs missed rotations;
    test 2 s / 5 s horizons.
-4. Build the radar/HUD perception module that fills the `/radar` contract in
-   `live/README.md`, then run a full shadow session and compare advice against
-   the frozen policy log. This is now the only missing piece for in-game use.
+4. The radar/HUD perception module is implemented (`live/radar_parser.py`,
+   `live/radar_capture.py`) and fills the `/radar` contract in
+   `live/README.md`. Validate the feed in a full shadow session and compare
+   advice against the frozen policy log.

@@ -175,7 +175,7 @@ with pure-standard-library traversal (max observed difference <1e-15).
 # Parse (already done; requires awpy==2.0.2 and the demos)
 cd TAGNet-CS2-main
 uv run --python 3.11 --with awpy==2.0.2 python scripts/parse_demos.py \
-  --demo-dir ../demos --output-root data/parsed
+  --demo-dir demos --output-root data/parsed
 
 cd ../cs2-assistant
 
@@ -218,13 +218,15 @@ Outputs:
 
 ## Next
 
-- Build the radar/HUD perception module that produces the `/radar` contract in
-  `live/README.md`. This is the only missing piece for in-game rotation advice.
+- The radar/HUD perception module is now implemented in `live/radar_parser.py`
+  and `live/radar_capture.py`, and it feeds the `/radar` contract in
+  `live/README.md`. The remaining work is live validation of that feed, not
+  building it.
 - Add utility occlusion beyond smoke (molotov/incendiary) and a 3D/height-aware
   LOS if a better map model becomes available.
 - Add a radar "fade" model: the demo only gives geometry, while live radar keeps
   a dot briefly after loss of sight.
 - Calibrate the stage-1 threshold for the product cost of a false rotation vs a
   missed rotation; the current 0.6 point is not yet cost-optimised.
-- Run a full shadow session with the demo feeder or a real observer feed and
+- Run a clean shadow session with the demo feeder or a real observer feed and
   review `live/shadow_log.jsonl` before showing prompts in-game.

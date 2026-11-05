@@ -143,11 +143,21 @@ uv run --with pandas --with pyarrow --with scikit-learn \
   python benchmarks/economy_inference/run_llm.py --per-class 20
 
 # rules + few-shot
-... --per-class 20 --variant rules_few_shot
+uv run --with pandas --with pyarrow --with scikit-learn \
+  --with pydantic --with jsonschema \
+  python benchmarks/economy_inference/run_llm.py --per-class 20 \
+  --variant rules_few_shot
 
 # hybrid: tree prior in the card
-... --per-class 20 --variant hybrid
+uv run --with pandas --with pyarrow --with scikit-learn \
+  --with pydantic --with jsonschema \
+  python benchmarks/economy_inference/run_llm.py --per-class 20 \
+  --variant hybrid
 ```
+
+These commands assume a sibling checkout of the STP framework (`kkk`) and a
+local Ollama server. See `requirements-llm.txt` for the install command and the
+model pull step.
 
 Outputs:
 

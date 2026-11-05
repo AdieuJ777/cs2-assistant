@@ -69,4 +69,6 @@ utility inventory, or kill feed. Therefore this benchmark cannot test:
 - teammate utility-aware advice;
 - the LLM's value in mid-round action selection.
 
-Those need GSI logs from real matches and/or raw demos parsed with Awpy.
+Enemy-position information is now tested in `benchmarks/enemy_visibility`
+using raw demos parsed with Awpy; individual buy/save still needs GSI logs from
+real matches.
