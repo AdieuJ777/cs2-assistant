@@ -181,7 +181,7 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 
 > 「完整观测」只存在于训练数据，报告中须标明它是上界；线上只有缺失条件。
 
-**状态（2026-12-03）**：已完成。产物 `live/models/rotation_policy.json` 升到 version 2（43 维：40 原始 + 3 指示），`results/enemy_visibility/missing_ablation_5s.json` 保存评估结果。5 折 GroupKFold：
+**状态（2026-12-03）**：已完成。产物 `live/models/rotation_policy.json` 升到 version 2（43 维：40 原始 + 3 指示），状态卡新增 `provenance`（`measured` / `derived` / `unknown`），`results/enemy_visibility/missing_ablation_5s.json` 保存评估结果。5 折 GroupKFold：
 
 | 模型 | 条件 | Stage-1 AP | AUC | Brier | Stage-2 Top-1 | Top-2 |
 |---|---|---|---:|---:|---:|---:|

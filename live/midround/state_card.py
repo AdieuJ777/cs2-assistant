@@ -346,6 +346,31 @@ def build_state_card(
     score_ct = _as_int((map_data.get("team_ct") or {}).get("score", 0))
     score_t = _as_int((map_data.get("team_t") or {}).get("score", 0))
 
+    provenance = {
+        "self_position": "measured" if self_source else "unknown",
+        "self_health": (
+            "measured" if player_state.get("health") is not None else "unknown"
+        ),
+        "team_alive_count": (
+            "measured"
+            if team_alive_hud is not None
+            else ("derived" if raw_teammates is not None else "unknown")
+        ),
+        "team_health": "measured" if health_source == "radar" else "unknown",
+        "enemy_alive_count": (
+            "measured" if enemy_alive_raw is not None else "unknown"
+        ),
+        "enemy_positions": (
+            "measured" if radar_data.get("enemies") is not None else "unknown"
+        ),
+        "radar": "measured" if radar_available else "unknown",
+        "hud_alive": (
+            "measured"
+            if hud_alive is not None and hud_alive.get("confidence") == "high"
+            else ("derived" if hud_alive is not None else "unknown")
+        ),
+    }
+
     return {
         "schema_version": SCHEMA_VERSION,
         "ts": now,
@@ -406,6 +431,7 @@ def build_state_card(
         },
         "model": model,
         "recent_events": recent_events,
+        "provenance": provenance,
         "perception": {
             "radar_age_s": round(float(radar_age_s), 2) if radar_age_s is not None else None,
             "self_source": self_source,

@@ -13,6 +13,9 @@ number follows PEP 440.
   `ct_alive_missing`). Missing values are imputed with training medians;
   `live/rotation_policy.py` emits the indicators and `encode()` keeps the
   existing median fallback.
+- State cards now carry a `provenance` block (`measured` / `derived` /
+  `unknown`) for self position/health, team alive/health, enemy alive/positions,
+  radar and HUD counts.
 - `benchmarks/enemy_visibility/missing.py` simulates live missingness;
   `export_event_policy.py` trains with it by default and records the rates in
   the artifact. `run_missing_eval.py` reports complete vs live-missing

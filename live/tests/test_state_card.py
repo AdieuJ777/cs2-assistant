@@ -129,6 +129,10 @@ class StateCardTests(unittest.TestCase):
         self.assertEqual(card["model"]["action"], "ROTATE_B")
         self.assertTrue(card["model"]["available"])
         self.assertEqual(card["perception"]["warnings"], [])
+        self.assertEqual(card["provenance"]["self_position"], "measured")
+        self.assertEqual(card["provenance"]["team_health"], "measured")
+        self.assertEqual(card["provenance"]["enemy_alive_count"], "measured")
+        self.assertEqual(card["provenance"]["hud_alive"], "unknown")
         json.dumps(card)  # must be plain JSON-serialisable
 
     def test_without_radar_marks_defaults(self) -> None:
@@ -240,6 +244,8 @@ class StateCardTests(unittest.TestCase):
         self.assertEqual(perception["dot_counts"]["teammates"], 2)
         self.assertIn("radar_locate_failed:labels_not_found", perception["warnings"])
         self.assertIn("self_position_missing", perception["warnings"])
+        self.assertEqual(card["provenance"]["self_position"], "unknown")
+        self.assertEqual(card["provenance"]["enemy_positions"], "unknown")
 
 
 if __name__ == "__main__":
