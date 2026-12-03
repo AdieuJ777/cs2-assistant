@@ -8,6 +8,7 @@
 |---|---|
 | 刚接手项目 / 换电脑 / 换 Agent | [HANDOFF.md](HANDOFF.md) |
 | 想知道接下来按什么顺序做、多久、怎样算做完 | [ROADMAP.md](ROADMAP.md) |
+| 看当前研究结论、实验表与限制（W8 草案） | [REPORT.md](REPORT.md) |
 | 了解项目做了什么、到哪一步 | [PROJECT_SUMMARY_2.md](PROJECT_SUMMARY_2.md) |
 | 看早期实验和结论数字 | [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) |
 | 理解中期指令 Agent 的设计 | [MIDROUND_AGENT_DESIGN.md](MIDROUND_AGENT_DESIGN.md) |

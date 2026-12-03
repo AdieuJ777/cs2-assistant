@@ -8,6 +8,9 @@ number follows PEP 440.
 
 ### Added
 
+- W8 report draft `docs/REPORT.md`: problem, system, RQ1–RQ4 evidence, baseline,
+  calibration/cost and belief tables, limitations and reproduction commands.
+  W5/W1.3/W7 follow-up sections are explicitly marked unverified.
 - W7 pilot belief-state features: `build_event_dataset.py --belief` adds a
   decayed last-seen area distribution (tau 8 s) plus unseen-duration features.
   `run_belief_ablation.py` evaluates four groups with GroupKFold OOF. The pilot
