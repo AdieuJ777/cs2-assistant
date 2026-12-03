@@ -69,7 +69,7 @@ class MidroundIntegrationTests(unittest.TestCase):
             {
                 "teammates": cls.parsed["teammates"],
                 "enemies": cls.parsed["enemies"],
-                "team_health_measured": True,
+                "team_health_measured": False,
                 "team_alive_count": 1 + len(cls.parsed["teammates"]),
                 "team_alive_count_source": "hud",
                 "enemy_alive_count": 5,
@@ -94,7 +94,8 @@ class MidroundIntegrationTests(unittest.TestCase):
         self.assertIsNotNone(self.card["self"]["area"])
         self.assertGreaterEqual(self.card["enemies"]["visible_count"], 1)
         self.assertGreaterEqual(self.card["team"]["alive_count"], 1)
-        self.assertEqual(self.card["perception"]["warnings"], [])
+        self.assertIn("teammate_health_default", self.card["perception"]["warnings"])
+        self.assertTrue(self.card["team"]["health_missing"])
 
     def test_candidates_are_legal(self) -> None:
         candidates = build_candidates(self.card, self.graph)

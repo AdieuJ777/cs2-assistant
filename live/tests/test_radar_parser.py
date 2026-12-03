@@ -75,7 +75,8 @@ class RadarParserTests(unittest.TestCase):
         self.assertGreaterEqual(len(self.parsed["teammates"]), 1)
         for mate in self.parsed["teammates"]:
             self.assertIn(mate["area"], {"A", "B", "Mid", "CT", "other"})
-            self.assertEqual(mate["health"], 100)
+            # The radar does not carry health; it must not be fabricated.
+            self.assertIsNone(mate["health"])
 
     def test_area_grid(self) -> None:
         grid = load_area_grid()

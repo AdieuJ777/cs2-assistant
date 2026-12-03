@@ -175,7 +175,7 @@ def state_to_features(artifact: dict[str, Any], state: dict[str, Any]) -> dict[s
         mate_area = str(mate.get("area") or nearest_area(centroids, mate_x, mate_y))
         if mate_area in counts:
             counts[mate_area] += 1
-        teammate_health.append(float(mate.get("health", 100)))
+        teammate_health.append(float(mate.get("health") or 100))
         team_positions.append((mate_x, mate_y))
 
     distances = {

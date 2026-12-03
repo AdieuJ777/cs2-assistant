@@ -941,7 +941,7 @@ class AppState:
         enemies = [
             enemy
             for enemy in enemies_raw
-            if enemy.get("visible", True) and enemy.get("health", 1) > 0
+            if enemy.get("visible", True) and (enemy.get("health") or 1) > 0
         ]
         visible_count = len(enemies)
         event_now = visible_count > 0 and (

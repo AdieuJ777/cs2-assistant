@@ -532,7 +532,9 @@ def parse_frame(
                 "x": x,
                 "y": y,
                 "area": classify_area(x, y, places, area_grid),
-                "health": 100,
+                # The radar dot carries no health; do not fabricate a measured
+                # value. The state card marks it missing and defaults to 100.
+                "health": None,
             }
         )
 

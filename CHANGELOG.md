@@ -49,9 +49,10 @@ number follows PEP 440.
 - The live payload no longer reports the radar's visible-enemy count as
   `enemy_alive_count`; only a HUD read can set it. Without a HUD config the
   count is `null` and the state card falls back to its existing warning.
-- The radar parser no longer assumes 5 enemies alive; `enemy_alive_count` is
-  `null` unless a separate source (HUD) supplies it. The state card marks
-  teammate health as missing unless `team_health_measured` is true.
+- The radar parser no longer assumes 5 enemies alive or teammate health 100;
+  `enemy_alive_count` is `null` unless a separate source (HUD) supplies it and
+  teammate health is `null`. The state card marks health as missing unless
+  `team_health_measured` is true.
 - 173 tests pass (16 new).
 
 ## [0.4.0-alpha] - 2026-12-03
