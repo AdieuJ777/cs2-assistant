@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "resolution": [1280, 960],
+  "crop_height": 90,
+  "slot_width": 48,
+  "slot_height": 48,
+  "slot_y": 4,
+  "team_slots_x": [344, 396, 448, 500, 552],
+  "enemy_slots_x": [680, 732, 784, 836, 888],
+  "border_px": 3,
+  "alive_value_min": 0.42,
+  "uncertain_margin": 0.06
+}

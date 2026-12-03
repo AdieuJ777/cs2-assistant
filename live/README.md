@@ -94,8 +94,10 @@ with radar features and is out of distribution without them.
 - `teammates` are the other alive CTs (self is added from GSI). Missing
   `teammates` makes the server return `NO_TEAMMATE_DATA`; `null` means unknown,
   `[]` means none alive.
-- `enemies` are radar-visible enemies only. `enemy_alive_count` is the number of
-  living T players (visible + unknown).
+- `enemies` are radar-visible enemies only. `enemy_alive_count` and
+  `team_alive_count` come from the top HUD (`*_source: "hud"`), not from radar
+  dots. Without a confident HUD read they are `null`; `hud_alive` carries the
+  raw per-slot values.
 - A failed localization is still posted: `self_x`/`self_y` are `null`,
   `teammates`/`enemies`/`enemy_alive_count` are `null` (unknown, not zero), and
   `locate.ok` is `false` with a reason code. The card then returns
@@ -159,6 +161,7 @@ What it reads:
 - coloured teammate dots -> world position and macro area;
 - the local player position from the radar A/B labels (or GSI when spectating),
   so the map translation is updated every frame;
+- the top-HUD team alive counts when a matching `hud_alive_<w>x<h>.json` exists;
 - if either A/B label is missing, the capture still posts a failure frame
   (`self_x`/`self_y` are null) and the card returns `NO_POSITION` instead of
   guessing. The `locate.reason` is one of `labels_not_found`,
@@ -166,8 +169,8 @@ What it reads:
 
 What it does **not** read yet:
 
-- teammate health (radar does not show it; defaults to 100 with a warning);
-- enemy alive count (defaults to 5 with a warning);
+- teammate health (the HUD health bars are visible but not parsed; the card
+  still uses 100 with a warning);
 - whether the local player personally sees an enemy (`self_spots_enemy` false).
 
 The parser was validated on `data/radar_capture/ingame_mid.jpg`: one enemy on
@@ -201,6 +204,23 @@ uv run --with pillow --with numpy --with scipy \
 
 Plans written before this change have no `locate` block and are counted as
 `uninstrumented`, so the first instrumented session is the baseline.
+
+#### Top-HUD alive counts
+
+`live/hud_alive.py` reads the ten avatar slots in the top bar. A living player
+has a bright avatar border; a dead player's border is greyed out. This yields
+`team_alive_count` and `enemy_alive_count` without killfeed history or OCR.
+
+- Calibrated for 1280×960 and 2560×1440 in
+  `live/models/hud_alive_<w>x<h>.json`; other resolutions stay unknown.
+- The local player's `?` slot is decided from GSI health, not from its border.
+- If any slot's border brightness is too close to the threshold (dimmed by an
+  overlay, a custom HUD, or a different HUD scale), confidence is `low` and the
+  counts are not published; the raw slot values remain in `hud_alive`.
+- The capture prints `alive=CT/T`; `/state` → `perception.hud_alive` shows the
+  per-slot border values for calibration and debugging.
+- Recalibrate after changing HUD scale/resolution, using a screenshot with known
+  dead and alive players.
 
 ### Mid-round agent (M2: template plan)
 
@@ -440,7 +460,7 @@ python -m unittest discover -s live/tests -t .
 
 The tests use synthetic GSI payloads; they do not require CS2. The rotation
 tests also check that the stdlib tree traversal matches scikit-learn exactly
-(`test_tree_traversal_matches_sklearn`). Current suite: 157 tests, including
+(`test_tree_traversal_matches_sklearn`). Current suite: 171 tests, including
 the mid-round state card, route graph, candidates, plan cache, agent, validator,
 LLM planner/backends and HTTP routes; the radar parser tests and the screenshot
 integration test need Pillow/numpy/scipy and skip in the stdlib-only run. LLM

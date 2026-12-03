@@ -196,6 +196,11 @@ def build_state_card(
     dot_counts = radar_data.get("dot_counts")
     if not isinstance(dot_counts, Mapping):
         dot_counts = None
+    hud_alive = radar_data.get("hud_alive")
+    if not isinstance(hud_alive, Mapping):
+        hud_alive = None
+    elif hud_alive.get("confidence") == "low":
+        warnings.append("hud_alive_low_confidence")
 
     # --------------------------------------------------------------- team
     raw_teammates = radar_data.get("teammates")
@@ -226,11 +231,20 @@ def build_state_card(
     team_alive = (1 if health > 0 else 0) + sum(
         1 for member in members if member["alive"]
     )
+    team_alive_hud = radar_data.get("team_alive_count")
+    if team_alive_hud is not None:
+        team_alive = _as_int(team_alive_hud, team_alive)
+        team_alive_source = str(radar_data.get("team_alive_count_source") or "hud")
+    else:
+        team_alive_source = "radar" if raw_teammates is not None else "default_100"
 
     # ------------------------------------------------------------- enemies
     enemy_alive_raw = radar_data.get("enemy_alive_count")
     enemy_alive_count = _as_int(enemy_alive_raw, 5)
-    enemy_alive_source = "radar" if enemy_alive_raw is not None else "default_5"
+    enemy_alive_source = str(
+        radar_data.get("enemy_alive_count_source")
+        or ("radar" if enemy_alive_raw is not None else "default_5")
+    )
     if enemy_alive_raw is None:
         warnings.append("enemy_alive_count_default")
 
@@ -364,6 +378,7 @@ def build_state_card(
         },
         "team": {
             "alive_count": team_alive,
+            "alive_count_source": team_alive_source,
             "members": members,
             "health_source": health_source,
         },
@@ -393,6 +408,7 @@ def build_state_card(
             "teammates_source": "radar" if raw_teammates is not None else None,
             "locate": dict(locate) if isinstance(locate, Mapping) else None,
             "dot_counts": dict(dot_counts) if dot_counts is not None else None,
+            "hud_alive": dict(hud_alive) if hud_alive is not None else None,
             "warnings": warnings,
         },
     }

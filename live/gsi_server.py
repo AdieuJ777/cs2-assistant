@@ -1246,6 +1246,8 @@ class Handler(BaseHTTPRequestHandler):
                 print(
                     f"{time.strftime('%H:%M:%S')} radar "
                     f"locate={status} "
+                    f"alive={payload.get('team_alive_count')}/"
+                    f"{payload.get('enemy_alive_count')} "
                     f"enemies={len(payload.get('enemies') or [])} "
                     f"teammates={len(payload.get('teammates') or [])}"
                 )

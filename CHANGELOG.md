@@ -8,6 +8,15 @@ number follows PEP 440.
 
 ### Added
 
+- W1.2 top-HUD alive counts. `live/hud_alive.py` reads the ten avatar slots in
+  the top bar: a living player has a bright border, a dead one is greyed out.
+  The local player's `?` slot is decided from GSI health. Geometry is
+  calibrated per resolution in `live/models/hud_alive_<w>x<h>.json`
+  (1280×960 and 2560×1440); other resolutions return unknown.
+- The `/radar` payload now carries `team_alive_count`/`enemy_alive_count` with
+  `*_source: "hud"`, plus the raw `hud_alive` block. Counts are only published
+  when every slot is clear of the threshold; otherwise confidence is `low` and
+  the counts stay `null`. The state card surfaces `perception.hud_alive`.
 - W1.1 perception instrumentation. `radar_capture.py` now posts failed
   localization frames instead of dropping them; the payload carries a
   `locate` block (`ok`, `reason`, `labels_found`, `candidates`,
@@ -27,7 +36,10 @@ number follows PEP 440.
 
 - `parse_frame` returns `enemy_alive_count=None` (not `0`) when the player
   cannot be located, so "unknown" is not mistaken for "none alive".
-- 164 tests pass (7 new).
+- The live payload no longer reports the radar's visible-enemy count as
+  `enemy_alive_count`; only a HUD read can set it. Without a HUD config the
+  count is `null` and the state card falls back to its existing warning.
+- 171 tests pass (14 new).
 
 ## [0.4.0-alpha] - 2026-12-03
 

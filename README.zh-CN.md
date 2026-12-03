@@ -230,7 +230,7 @@ python live/analyze_shadow.py live/shadow_log.jsonl
 python -m unittest discover -s live/tests -t .
 ```
 
-- 157 项 live 测试
+- 171 项 live 测试
 - 其中视觉/截图相关测试需要 `pillow / numpy / scipy` 和截图 fixture；缺少时自动跳过，其余测试只用标准库
 
 单独运行雷达测试：

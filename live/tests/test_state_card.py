@@ -194,6 +194,30 @@ class StateCardTests(unittest.TestCase):
         self.assertIn("self_position_missing", card["perception"]["warnings"])
         self.assertIn("self_area_unknown", card["perception"]["warnings"])
 
+    def test_hud_alive_counts_override_defaults(self) -> None:
+        radar = radar_payload(with_enemies=False, with_teammates=False)
+        radar["enemy_alive_count"] = 4
+        radar["enemy_alive_count_source"] = "hud"
+        radar["team_alive_count"] = 3
+        radar["team_alive_count_source"] = "hud"
+        radar["hud_alive"] = {
+            "team_alive": 3,
+            "enemy_alive": 4,
+            "confidence": "high",
+        }
+        card = build_state_card(gsi_payload(), radar, rotation())
+        self.assertEqual(card["enemies"]["alive_count"], 4)
+        self.assertEqual(card["enemies"]["alive_count_source"], "hud")
+        self.assertEqual(card["team"]["alive_count"], 3)
+        self.assertEqual(card["team"]["alive_count_source"], "hud")
+        self.assertNotIn("enemy_alive_count_default", card["perception"]["warnings"])
+
+    def test_low_confidence_hud_is_flagged(self) -> None:
+        radar = radar_payload()
+        radar["hud_alive"] = {"confidence": "low", "team_alive": 3, "enemy_alive": 4}
+        card = build_state_card(gsi_payload(), radar, rotation())
+        self.assertIn("hud_alive_low_confidence", card["perception"]["warnings"])
+
     def test_locate_failure_is_exposed(self) -> None:
         gsi = gsi_payload()
         gsi["player"].pop("position")

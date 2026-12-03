@@ -49,6 +49,11 @@ HERE = Path(__file__).resolve().parent
 PROJECT_ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
+from hud_alive import (  # noqa: E402
+    hud_config_path,
+    load_hud_config,
+    read_alive_counts,
+)
 from radar_parser import DEFAULT_CONFIG, load_config, parse_frame  # noqa: E402
 from radar_payload import build_radar_payload  # noqa: E402
 
@@ -70,6 +75,12 @@ def http_json(url: str, payload: dict | None = None, timeout: float = 1.5):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument(
+        "--hud-config",
+        type=Path,
+        default=None,
+        help="Override the top-HUD alive-count config (default: by resolution).",
+    )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=3000)
     parser.add_argument("--token", default="change-me")
@@ -118,6 +129,18 @@ def main() -> None:
         print(f"config: {config_path}")
         print("radar must be centred and non-rotating (cl_radar_rotate 0)")
 
+        hud_path = args.hud_config or hud_config_path(
+            monitor["width"], monitor["height"]
+        )
+        hud_config = load_hud_config(hud_path) if hud_path.exists() else None
+        if hud_config is None:
+            print(
+                f"no HUD alive config at {hud_path}; team/enemy alive counts "
+                "will stay unknown"
+            )
+        else:
+            print(f"HUD alive config: {hud_path}")
+
         calibrated = config.get("resolution", [None, None])
         if calibrated[0] and (
             abs(monitor["width"] - calibrated[0]) > 8
@@ -131,6 +154,16 @@ def main() -> None:
                 "         Detection will be wrong until then."
             )
         region = {"left": left, "top": top, "width": size, "height": size}
+        hud_region = (
+            {
+                "left": 0,
+                "top": 0,
+                "width": monitor["width"],
+                "height": int(hud_config["crop_height"]),
+            }
+            if hud_config is not None
+            else None
+        )
         last_print = 0.0
         last_self: tuple[float, float] | None = None
         while True:
@@ -157,6 +190,14 @@ def main() -> None:
                 continue
 
             frame = np.asarray(screen.grab(region))[:, :, :3][:, :, ::-1]
+            hud_alive = None
+            if hud_region is not None:
+                hud_frame = np.asarray(screen.grab(hud_region))[:, :, :3][:, :, ::-1]
+                hud_alive = read_alive_counts(
+                    hud_frame,
+                    hud_config,
+                    self_health=int((state.get("self") or {}).get("health", 0) or 0),
+                )
             gsi_self = (state["self"]["x"], state["self"]["y"])
             if gsi_self[0] == 0.0 and gsi_self[1] == 0.0:
                 gsi_self = None  # CS2 GSI has no live player position
@@ -167,19 +208,25 @@ def main() -> None:
             if parsed_self is not None:
                 last_self = (parsed_self["x"], parsed_self["y"])
 
-            payload = build_radar_payload(parsed, args.token)
+            payload = build_radar_payload(parsed, args.token, hud_alive)
 
             now = time.time()
             if parsed_self is None:
                 if now - last_print > 5.0:
                     locate = parsed.get("locate") or {}
                     counts = parsed.get("dot_counts") or {}
+                    alive = (
+                        f"{hud_alive.get('team_alive')}/"
+                        f"{hud_alive.get('enemy_alive')}"
+                        if hud_alive and hud_alive.get("confidence") == "high"
+                        else "unknown"
+                    )
                     print(
                         "could not locate self from radar A/B labels "
                         f"(reason={locate.get('reason')} "
                         f"labels={locate.get('labels_found')} "
-                        f"dots={counts.get('enemies')}/{counts.get('teammates')}); "
-                        "posting a failure frame"
+                        f"dots={counts.get('enemies')}/{counts.get('teammates')} "
+                        f"alive={alive}); posting a failure frame"
                     )
                     if args.debug_dir is not None:
                         try:
@@ -193,11 +240,18 @@ def main() -> None:
                             print(f"could not save debug frame: {exc}")
                     last_print = now
             elif now - last_print > 5.0:
+                alive = (
+                    f"{hud_alive.get('team_alive')}/"
+                    f"{hud_alive.get('enemy_alive')}"
+                    if hud_alive and hud_alive.get("confidence") == "high"
+                    else "unknown"
+                )
                 print(
                     f"self=({parsed_self['x']:.0f},{parsed_self['y']:.0f}) "
                     f"source={parsed_self['source']} "
                     f"enemies={len(parsed['enemies'])} "
-                    f"teammates={len(parsed['teammates'])}"
+                    f"teammates={len(parsed['teammates'])} "
+                    f"alive={alive}"
                 )
                 last_print = now
 
