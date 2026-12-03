@@ -268,6 +268,26 @@ b=-1.0565) and threshold 0.29. The W3 abstain band defaults to
 Outputs: `results/enemy_visibility/calibration_5s.{json,md}`,
 `reliability_5s.png`, `threshold_cost_5s.png`.
 
+## W7 pilot: belief-state features
+
+`build_event_dataset.py --belief` adds a decayed last-seen area occupancy
+(tau 8 s) and unseen-duration features; the output is
+`data/enemy_visibility/event_decisions_5s_belief.parquet`.
+`run_belief_ablation.py` compares four feature groups with 5-fold GroupKFold
+OOF predictions:
+
+| Group | AP | 95% CI | Stage-2 Top-1 |
+|---|---:|---|---:|
+| original 40 | 0.546 | [0.512, 0.579] | 0.846 |
+| + missing indicators | 0.541 | [0.506, 0.576] | 0.844 |
+| + belief occupancy | 0.552 | [0.517, 0.587] | 0.836 |
+| both | 0.549 | [0.515, 0.584] | 0.841 |
+
+Belief + missing minus missing: +0.0089 AP, 95% CI [-0.0014, 0.0194],
+p(<=0)=0.05. The pilot is inconclusive; the effect is not distinguishable from
+noise with 9 matches, so belief features are **not** in the deployed artifact.
+Re-run after the `.dem` expansion.
+
 ## Next
 
 - The radar/HUD perception module is now implemented in `live/radar_parser.py`

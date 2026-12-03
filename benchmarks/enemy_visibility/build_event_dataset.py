@@ -35,6 +35,7 @@ PROJECT_ROOT = HERE.parents[1]
 TAGNET_ROOT = PROJECT_ROOT.parent / "TAGNet-CS2-main"
 PARSED_ROOT = TAGNET_ROOT / "data" / "parsed"
 OUTPUT_DIR = PROJECT_ROOT / "data" / "enemy_visibility"
+BELIEF_TAU_SECONDS = 8.0
 
 _spec_bd = importlib.util.spec_from_file_location(
     "enemy_build_dataset", HERE / "build_dataset.py"
@@ -105,6 +106,7 @@ def build_match(
     centroids: dict[str, tuple[float, float]],
     visibility: vis_module.Dust2Visibility,
     horizon_ticks: int = HORIZON_TICKS,
+    belief: bool = False,
 ) -> tuple[list[dict], dict]:
     rounds = pd.read_parquet(folder / "rounds.parquet").sort_values("round_num")
     ticks = load_ticks(folder)
@@ -178,6 +180,8 @@ def build_match(
 
         sample_ticks = np.arange(first_tick, last_event + 1, SAMPLE_INTERVAL)
         last_spot = np.full(len(t_columns), -10**9, dtype=np.int64)
+        last_seen_tick = np.full(len(t_columns), -10**9, dtype=np.int64)
+        last_seen_area = np.full(len(t_columns), "other", dtype=object)
         last_event_tick = -10**9
         pistol = round_num in {1, 13}
         previous_window_winner = previous_winner
@@ -209,12 +213,49 @@ def build_match(
             ] = visible_pairs
 
             visible_any_t = visible.any(axis=0)
+            if belief:
+                for t_local_index in np.nonzero(visible_any_t)[0]:
+                    last_seen_tick[t_local_index] = int(tick)
+                    last_seen_area[t_local_index] = area_values[
+                        position, t_columns[t_local_index]
+                    ]
             newly_visible = visible_any_t & (
                 (int(tick) - last_spot) >= SPOT_COOLDOWN_TICKS
             )
             last_spot[visible_any_t] = int(tick)
             if not newly_visible.any():
                 continue
+
+            belief_values: dict[str, float | int] = {}
+            if belief:
+                alive_t_local = np.array(
+                    [t_local[global_index] for global_index in alive_t_global]
+                )
+                seen = last_seen_tick[alive_t_local] >= 0
+                ages = np.full(len(alive_t_local), 60.0)
+                weights = np.zeros(len(alive_t_local))
+                if seen.any():
+                    ages[seen] = (
+                        int(tick) - last_seen_tick[alive_t_local][seen]
+                    ) / TICK_RATE
+                    weights[seen] = np.exp(
+                        -(
+                            int(tick) - last_seen_tick[alive_t_local][seen]
+                        )
+                        / (BELIEF_TAU_SECONDS * TICK_RATE)
+                    )
+                denominator = max(len(alive_t_local), 1)
+                for area_name in (*AREAS, "other"):
+                    belief_values[f"belief_{area_name}"] = float(
+                        weights[last_seen_area[alive_t_local] == area_name].sum()
+                        / denominator
+                    )
+                belief_values["belief_seen_fraction"] = float(
+                    weights.sum() / denominator
+                )
+                belief_values["unseen_duration_mean"] = float(ages.mean())
+                belief_values["unseen_duration_max"] = float(ages.max())
+                belief_values["never_seen_count"] = int((~seen).sum())
 
             event_count += 1
             visible_t_local = np.nonzero(visible_any_t)[0]
@@ -361,6 +402,7 @@ def build_match(
                             f"enemy_visible_{area_name}": area_counts[area_name]
                             for area_name in (*AREAS, "other")
                         },
+                        **belief_values,
                     }
                 )
 
@@ -479,6 +521,11 @@ def main() -> None:
         default=None,
         help="Output suffix; defaults to '' for 3 s and '_<n>s' otherwise.",
     )
+    parser.add_argument(
+        "--belief",
+        action="store_true",
+        help="Add decayed last-seen area occupancy features (W7).",
+    )
     args = parser.parse_args()
 
     SAMPLE_INTERVAL = args.sample_every
@@ -502,7 +549,9 @@ def main() -> None:
     match_summaries: dict[str, dict] = {}
     for folder in folders:
         print("building", folder.name)
-        rows, summary = build_match(folder, centroids, visibility, horizon_ticks)
+        rows, summary = build_match(
+            folder, centroids, visibility, horizon_ticks, belief=args.belief
+        )
         print(f"  events={summary['events']} decisions={summary['decisions']}")
         match_summaries[folder.name] = summary
         all_rows.extend(rows)

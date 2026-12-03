@@ -1,0 +1,153 @@
+{
+  "rows": 3792,
+  "matches": 9,
+  "folds": 5,
+  "tau_seconds": 8.0,
+  "groups": {
+    "no_missing_no_belief": {
+      "ap": 0.5457408076486248,
+      "auc": 0.8350422583551419,
+      "brier": 0.15945288538114316,
+      "ece": 0.16945330932928412,
+      "stage2_top1": 0.8461538461538461,
+      "stage2_top2": 0.9755244755244755,
+      "ap_ci": [
+        0.5116202736570139,
+        0.5792703898414693
+      ],
+      "feature_importance_top20": {
+        "dist_Mid": 0.15077022268304519,
+        "dist_CT": 0.12231079205130838,
+        "area": 0.10755204197557737,
+        "dist_B": 0.09818540627696702,
+        "dist_A": 0.07479536095673547,
+        "nearest_area": 0.07135368500832967,
+        "enemy_mean_distance": 0.05461174206848808,
+        "enemy_nearest_distance": 0.051264830347702225,
+        "enemy_nearest_relative_bearing": 0.021008622527511504,
+        "seconds_since_freeze": 0.02043903048221967,
+        "enemy_team_nearest_distance": 0.01936940854429912,
+        "enemy_nearest_area": 0.018909485669005726,
+        "enemy_visible_B": 0.016577412431819788,
+        "enemy_visible_A": 0.015825878158497553,
+        "seconds_since_previous_event": 0.015102428049294705,
+        "current_equip_value": 0.013525112788373117,
+        "count_A": 0.01315023205722203,
+        "count_CT": 0.012812912268935115,
+        "score_diff_ct_minus_t_before": 0.010852404542364191,
+        "round_num": 0.009954578801418494
+      }
+    },
+    "missing_only": {
+      "ap": 0.5406028139562034,
+      "auc": 0.8343105428995001,
+      "brier": 0.16013974861873867,
+      "ece": 0.171358014362404,
+      "stage2_top1": 0.8438228438228438,
+      "stage2_top2": 0.9766899766899767,
+      "ap_ci": [
+        0.5061779420939511,
+        0.5759802258455622
+      ],
+      "feature_importance_top20": {
+        "dist_Mid": 0.15020569156809005,
+        "dist_CT": 0.11578298539640028,
+        "area": 0.11487299752476024,
+        "dist_B": 0.10645817180121331,
+        "dist_A": 0.07663432445902725,
+        "nearest_area": 0.06398861358089851,
+        "enemy_nearest_distance": 0.05194847081949644,
+        "enemy_mean_distance": 0.050535768205051415,
+        "enemy_nearest_relative_bearing": 0.02120549797866707,
+        "seconds_since_freeze": 0.020734594195203987,
+        "enemy_team_nearest_distance": 0.018604677612362404,
+        "enemy_nearest_area": 0.01707903494714414,
+        "enemy_visible_B": 0.016980336020063623,
+        "seconds_since_previous_event": 0.01495660031729451,
+        "enemy_visible_A": 0.013832379710384701,
+        "current_equip_value": 0.013187805967935257,
+        "count_A": 0.012951700967861201,
+        "count_CT": 0.012204501735175089,
+        "score_diff_ct_minus_t_before": 0.010728101067588565,
+        "round_num": 0.010455254874718458
+      }
+    },
+    "belief_only": {
+      "ap": 0.5516596311087697,
+      "auc": 0.8372743480105441,
+      "brier": 0.1589633183293191,
+      "ece": 0.16911068002702312,
+      "stage2_top1": 0.8356643356643356,
+      "stage2_top2": 0.9790209790209791,
+      "ap_ci": [
+        0.5166480140753439,
+        0.5865981056923089
+      ],
+      "feature_importance_top20": {
+        "dist_Mid": 0.14535921408829028,
+        "dist_CT": 0.11654980105907724,
+        "dist_B": 0.10200875116166512,
+        "area": 0.10071473853427435,
+        "dist_A": 0.07481959744465314,
+        "nearest_area": 0.06442227921125623,
+        "enemy_mean_distance": 0.0470386454242829,
+        "enemy_nearest_distance": 0.04465613668120705,
+        "belief_B": 0.0275732931680999,
+        "enemy_nearest_relative_bearing": 0.018397143671363587,
+        "belief_A": 0.01741257931328551,
+        "seconds_since_freeze": 0.016580147677061834,
+        "enemy_team_nearest_distance": 0.016112792197674287,
+        "unseen_duration_mean": 0.015524431266189362,
+        "belief_seen_fraction": 0.014479683073447252,
+        "belief_Mid": 0.012253564380229795,
+        "enemy_visible_B": 0.011772117768830342,
+        "current_equip_value": 0.011322328792718783,
+        "count_CT": 0.011159954048369102,
+        "seconds_since_previous_event": 0.01082230833862459
+      }
+    },
+    "belief_and_missing": {
+      "ap": 0.5494085805280376,
+      "auc": 0.8364449115982857,
+      "brier": 0.15934469061022583,
+      "ece": 0.17078251092636285,
+      "stage2_top1": 0.8414918414918415,
+      "stage2_top2": 0.9778554778554779,
+      "ap_ci": [
+        0.5147918434305417,
+        0.5837908457779805
+      ],
+      "feature_importance_top20": {
+        "dist_Mid": 0.1383999624381107,
+        "area": 0.11449405571729718,
+        "dist_CT": 0.1086306650019246,
+        "dist_B": 0.10496513325088849,
+        "dist_A": 0.07020555082543442,
+        "nearest_area": 0.06510409281548488,
+        "enemy_mean_distance": 0.04584914431673236,
+        "enemy_nearest_distance": 0.04213558603897335,
+        "belief_B": 0.029409480110078146,
+        "enemy_nearest_relative_bearing": 0.018020932833974455,
+        "enemy_team_nearest_distance": 0.016935985441621164,
+        "seconds_since_freeze": 0.016863189592857757,
+        "belief_A": 0.016811993419660196,
+        "belief_seen_fraction": 0.015398830586150386,
+        "unseen_duration_mean": 0.014834548854107376,
+        "belief_Mid": 0.01211896447341549,
+        "current_equip_value": 0.01169348581139722,
+        "seconds_since_previous_event": 0.01157958892617066,
+        "enemy_nearest_area": 0.011475971314918187,
+        "enemy_visible_B": 0.010160324725133956
+      }
+    }
+  },
+  "belief_vs_missing_ap_difference": {
+    "mean": 0.008861033169238893,
+    "ci": [
+      -0.001380444113731441,
+      0.01941090423276466
+    ],
+    "p_le_zero": 0.05
+  },
+  "note": "Pilot on 9 matches. GroupKFold OOF predictions; row bootstrap ignores match clustering. Belief occupancy uses team-visible enemies and an 8 s exponential decay."
+}

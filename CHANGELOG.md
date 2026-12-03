@@ -8,6 +8,11 @@ number follows PEP 440.
 
 ### Added
 
+- W7 pilot belief-state features: `build_event_dataset.py --belief` adds a
+  decayed last-seen area distribution (tau 8 s) plus unseen-duration features.
+  `run_belief_ablation.py` evaluates four groups with GroupKFold OOF. The pilot
+  is inconclusive: +0.9 AP point over the missing-aware baseline, 95% CI
+  [-0.0014, 0.0194], p(<=0)=0.05; not deployed.
 - W6 calibration and cost threshold. `run_calibration.py` evaluates raw, Platt
   and isotonic probabilities on the fixed split; Platt is selected (test ECE
   0.185 -> 0.039, Brier 0.162 -> 0.127). A cost model (false rotation 1,
