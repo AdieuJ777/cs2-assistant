@@ -411,7 +411,7 @@ function renderRotation(r, radarAge) {
   rotDetailsEl.replaceChildren(box);
 }
 
-const SOURCE_TEXT = { template: '快速建议', llm: '模型建议' };
+const SOURCE_TEXT = { template: '内核建议', llm: '模型解释' };
 
 function renderPlan(data) {
   const p = data && data.plan;

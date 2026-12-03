@@ -4,9 +4,15 @@ Fast loop (every GSI/radar update): state card -> legal candidates -> template
 plan in the cache. The hotkey path only reads that cache and never waits for a
 model.
 
-Slow loop (background thread): the LLM picks one candidate and rephrases it.
-A result is applied only if the game state still matches when it arrives; on
-timeout, invalid JSON or validation failure the template plan stays in place.
+Slow loop (background thread): the LLM only rewrites ``reason_short``. The
+kernel keeps ``selected_id``, ``action``, ``target_area`` and ``call``; the LLM
+cannot change the recommendation. A result is applied only if the game state
+still matches when it arrives; on timeout, invalid JSON or validation failure
+the template reason stays in place.
+
+This is the "LLM explanation, not selection" decision: the earlier benchmarks
+showed the LLM is not a competitive selector, and pick-a-candidate added risk
+without accuracy.
 """
 
 from __future__ import annotations
@@ -472,33 +478,29 @@ class MidroundAgent:
         selected: Mapping[str, Any],
         now: float,
     ) -> dict[str, Any] | None:
-        current_fingerprint = fingerprint(card)
-        round_number = card.get("round", {}).get("number")
-        bucket = current_fingerprint.get("time_bucket")
-        candidate = next(
-            (
-                candidate
-                for candidate in self._candidates
-                if str(candidate.get("id")) == str(selected["selected_id"])
-            ),
-            {},
+        """Keep the kernel plan; replace only its short reason.
+
+        ``selected_id`` and ``call`` from the LLM are recorded for audit but do
+        not change the recommendation.
+        """
+        template = self._build_template_plan(card, self._candidates, now)
+        if template is None:
+            return None
+        plan = dict(template)
+        plan.update(
+            {
+                "plan_id": (
+                    f"{template['plan_id'].rsplit(':', 1)[0]}:llm"
+                ),
+                "source": "llm",
+                "reason_short": selected.get("reason_short")
+                or template["reason_short"],
+                "llm_selected_id": selected.get("selected_id"),
+                "llm_call": selected.get("call"),
+                "llm_latency_s": self._llm_stats.get("last_latency_s"),
+            }
         )
-        return {
-            "plan_id": f"{round_number}:{bucket}:{selected['selected_id']}:llm",
-            "created_at": round(now, 3),
-            "fingerprint": current_fingerprint,
-            "source": "llm",
-            "selected_id": selected["selected_id"],
-            "action": candidate.get("action"),
-            "target_area": candidate.get("target_area"),
-            "call": selected["call"],
-            "reason_short": selected["reason_short"],
-            "confidence": selected.get("confidence", "medium"),
-            "grounded_facts": list(selected.get("grounded_facts", [])),
-            "validation": "ok",
-            "cache_age_s": 0.0,
-            "llm_latency_s": self._llm_stats.get("last_latency_s"),
-        }
+        return plan
 
     def _build_template_plan(
         self,

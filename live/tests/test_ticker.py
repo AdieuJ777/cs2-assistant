@@ -31,7 +31,7 @@ class TickerFormatTests(unittest.TestCase):
         }
         call, meta, seq = format_plan(payload)
         self.assertEqual(call, "转 B，走安全路线")
-        self.assertIn("模型建议", meta)
+        self.assertIn("模型解释", meta)
         self.assertIn("0.4s", meta)
         self.assertIn("剩余 38 秒", meta)
         self.assertEqual(seq, 7)
@@ -48,7 +48,7 @@ class TickerFormatTests(unittest.TestCase):
             "hotkey_seq": 2,
         }
         _call, meta, _seq = format_plan(payload)
-        self.assertIn("快速建议", meta)
+        self.assertIn("内核建议", meta)
         self.assertIn("已过期", meta)
 
     def test_empty_payload(self) -> None:
@@ -119,7 +119,7 @@ class DashboardTests(unittest.TestCase):
         }
         dashboard = format_dashboard(state, plan_payload)
         self.assertEqual(dashboard["headline"], "转 B，走安全路线")
-        self.assertIn("模型建议", dashboard["meta"])
+        self.assertIn("模型解释", dashboard["meta"])
         self.assertEqual(dashboard["hotkey_seq"], 4)
         joined = "\n".join(dashboard["details"])
         self.assertIn("旋转 ROTATE_B", joined)
@@ -145,7 +145,7 @@ class DashboardTests(unittest.TestCase):
             "age_s": 1.0,
         }
         dashboard = format_dashboard(state, plan_payload)
-        self.assertIn("快速建议", dashboard["meta"])
+        self.assertIn("内核建议", dashboard["meta"])
 
 
 if __name__ == "__main__":

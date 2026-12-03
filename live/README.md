@@ -8,7 +8,7 @@ The live prototype has three layers:
   5 s two-stage policy, with outcomes logged in shadow mode;
 - **v3 — mid-round agent**: a state card → legal candidates → cached plan
   pipeline. A template plan is always available; an optional LLM may choose
-  among the existing candidates and rephrase them.
+  may only rewrite the short reason; the kernel keeps the selection and call.
 
 It never reads game memory, never reads spectator-only `allplayers`, and never
 sends input to the game. GSI is Valve's official local HTTP feed; the radar
@@ -280,10 +280,13 @@ game. Plans are appended to the same shadow log with `record_type: "plan"`.
 The plan cache is invalidated whenever the state fingerprint changes; a plan
 older than 2 s is marked stale and one older than 4 s is rebuilt.
 
-### LLM selection (M3)
+### LLM explanation (M3)
 
-The background slow loop asks an LLM to pick one candidate and rephrase it.
-Ollama is the default; any OpenAI-compatible endpoint can be used instead:
+The background slow loop asks an LLM to rewrite the short reason for the
+kernel-selected candidate. The LLM cannot change `selected_id`, `action`,
+`target_area` or `call`; its own selection and call are logged only as
+`llm_selected_id` / `llm_call` for audit. Ollama is the default; any
+OpenAI-compatible endpoint can be used instead:
 
 ```bash
 # local Ollama (default)
@@ -306,7 +309,8 @@ No extra Python package is needed: both backends use `urllib` directly.
 
 Safety and failure behaviour:
 
-- the LLM only selects from the existing candidates and copies grounded facts;
+- the LLM only rewrites the reason; the recommendation stays the kernel's;
+- its reason must stay grounded in the candidate facts;
 - the validator rejects unknown ids, calls >20 chars, invented facts, unknown
   areas and phrases such as "敌人一定在"/"肯定"/"百分之";
 - timeout 5 s (`--llm-timeout`), one retry on invalid JSON, no retry on

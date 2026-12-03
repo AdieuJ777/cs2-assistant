@@ -6,6 +6,14 @@ number follows PEP 440.
 
 ## [Unreleased]
 
+### Changed
+
+- Parallel A: the LLM is now explanation-only. `MidroundAgent` keeps the
+  template `selected_id/action/target_area/call` and replaces only
+  `reason_short`; the LLM's own selection and call are recorded as
+  `llm_selected_id/llm_call` for audit. UI source labels are now
+  "内核建议 / 模型解释".
+
 ### Added
 
 - W8 report draft `docs/REPORT.md`: problem, system, RQ1–RQ4 evidence, baseline,

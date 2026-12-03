@@ -30,7 +30,7 @@ import urllib.request
 from tkinter import ttk
 from typing import Any
 
-SOURCE_LABELS = {"llm": "模型建议", "template": "快速建议"}
+SOURCE_LABELS = {"llm": "模型解释", "template": "内核建议"}
 ADVICE_LABELS = {
     "FULL_BUY": "全买",
     "HALF_BUY": "半买",

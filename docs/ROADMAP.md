@@ -402,9 +402,11 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 
 **完成定义**：
 
-- [ ] `plan.source` 仍区分 `template` / `llm`（指解释来源）
-- [ ] LLM 失败时 `reason_short` 回退模板理由
-- [ ] 单测覆盖"LLM 选择被忽略"
+- [x] `plan.source` 仍区分 `template` / `llm`（指解释来源）
+- [x] LLM 失败时 `reason_short` 回退模板理由
+- [x] 单测覆盖"LLM 选择被忽略"
+
+**状态（2026-12-03）**：已完成。`MidroundAgent._build_llm_plan` 以模板计划为基底，只替换 `reason_short`；`selected_id / action / target_area / call` 保持内核值。LLM 返回的 `selected_id` 与 `call` 仅记录在 `llm_selected_id` / `llm_call` 供审计。页面/小窗来源标签改为“内核建议 / 模型解释”。单测用“LLM 选最后一个候选并改写 call”验证选择被忽略。
 
 ### B · 启动器（3 人日，研究便利性）
 

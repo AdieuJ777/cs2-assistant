@@ -50,12 +50,12 @@ class FakePlanner:
                 "validation": "connection_failed",
                 "latency_s": 0.01,
             }
-        chosen = candidates[0]
+        chosen = candidates[-1]
         return {
             "plan": {
                 "selected_id": chosen["id"],
-                "call": chosen["call_hint"],
-                "reason_short": "模型选择理由",
+                "call": "LLM 改写指令",
+                "reason_short": "模型解释理由",
                 "confidence": "high",
                 "grounded_facts": list(chosen.get("grounded_facts", []))[:1],
             },
@@ -134,18 +134,27 @@ class AgentLLMTests(unittest.TestCase):
             now=kwargs.get("now"),
         )
 
-    def test_llm_plan_replaces_template(self) -> None:
+    def test_llm_replaces_only_the_reason(self) -> None:
         planner = FakePlanner()
         agent, _ = self.make_agent(planner)
         self.update(agent)
         agent.flush()
         snapshot = agent.plan_snapshot()
+        template_candidate = snapshot["candidates"][0]
         self.assertEqual(planner.calls, 1)
         self.assertEqual(snapshot["plan"]["source"], "llm")
-        self.assertEqual(snapshot["plan"]["confidence"], "high")
-        self.assertEqual(snapshot["plan"]["reason_short"], "模型选择理由")
+        self.assertEqual(snapshot["plan"]["reason_short"], "模型解释理由")
         self.assertEqual(snapshot["llm"]["successes"], 1)
         self.assertIsNotNone(snapshot["plan"]["llm_latency_s"])
+
+        # The LLM chose the last candidate and wrote a different call, but the
+        # kernel recommendation must not change.
+        self.assertEqual(snapshot["plan"]["selected_id"], template_candidate["id"])
+        self.assertEqual(snapshot["plan"]["action"], template_candidate["action"])
+        self.assertEqual(snapshot["plan"]["call"], template_candidate["call_hint"])
+        self.assertNotEqual(snapshot["plan"]["call"], "LLM 改写指令")
+        self.assertIn("llm_selected_id", snapshot["plan"])
+        self.assertIn("llm_call", snapshot["plan"])
 
     def test_llm_failure_keeps_template(self) -> None:
         planner = FakePlanner(fail=True)
