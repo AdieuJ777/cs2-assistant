@@ -8,6 +8,12 @@ number follows PEP 440.
 
 ### Added
 
+- W3 decision gates (`live/decision_gate.py`): `--spot-only` by default, a
+  0.45–0.65 abstain band, two-spot hysteresis and a 5 s spot-advice TTL.
+  `decision_reason` exposes `spot`, `hold`, `model`, `no_spot`, `spot_hold`,
+  `abstain`, `hysteresis` and `invalid_input`; non-call frames are logged as
+  `rotation_gate` at a low rate. `analyze_shadow.py` reports gate reasons and
+  per-round advice switches.
 - W2 missing-aware rotation policy (artifact version 2, 43 features = 40
   original + `team_health_missing` / `enemy_alive_missing` /
   `ct_alive_missing`). Missing values are imputed with training medians;
@@ -56,7 +62,7 @@ number follows PEP 440.
   `enemy_alive_count` is `null` unless a separate source (HUD) supplies it and
   teammate health is `null`. The state card marks health as missing unless
   `team_health_measured` is true.
-- 173 tests pass (16 new).
+- 185 tests pass (28 new).
 
 ## [0.4.0-alpha] - 2026-12-03
 

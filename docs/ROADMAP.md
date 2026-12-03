@@ -4,7 +4,7 @@
 >
 > 与 [HANDOFF.md](HANDOFF.md) 的分工：HANDOFF 讲"是什么、为什么这么设计、怎么迁移"；本文只讲"研究问题、排期、依赖、验收、裁剪线"。
 >
-> 最后更新：2026-12-03　基线：`v0.4.0-alpha`（W0）　测试：173 项通过
+> 最后更新：2026-12-03　基线：`v0.4.0-alpha`（W0）　测试：185 项通过
 
 ---
 
@@ -211,8 +211,12 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 **完成定义**：
 
 - [ ] 同回合建议切换 ≤ 2 次
-- [ ] 影子日志新增 `decision_reason`（spot / no_spot / abstain / hold）
-- [ ] 新增单测覆盖三个门限
+- [x] 影子日志新增 `decision_reason`（spot / no_spot / abstain / hold）
+- [x] 新增单测覆盖三个门限
+
+**状态（2026-12-03）**：门限逻辑已实现（`live/decision_gate.py`），默认 `--spot-only`，可 `--no-spot-only` 关闭；`--abstain-low/--abstain-high`、`--hysteresis`、`--advice-ttl` 可配。`decision_reason` 取值：`spot / hold / model / no_spot / spot_hold / abstain / hysteresis / invalid_input`。非调用帧以 `record_type: rotation_gate` 低速率记录（每原因每 10 秒最多一条），`analyze_shadow.py` 新增 gate 原因分布和“每回合建议切换次数”。12 项门限单测，总测试 185。
+
+旧影子日志（W3 之前）的每回合建议切换：max 9、mean 4.4；W3 后的目标 ≤2，需新一轮影子局验证——因此最后一项仍未勾选。
 
 ---
 
@@ -409,7 +413,7 @@ W4 ──► W7 ─────────────────────�
 ```text
 第 1 步（10 分钟）
   git clone → python -m unittest discover -s live/tests -t .
-  期望 173 项通过；不通过先修环境，不要改代码。
+  期望 185 项通过；不通过先修环境，不要改代码。
 
 第 2 步（30 分钟）
   读 docs/HANDOFF.md §0 §3 §7

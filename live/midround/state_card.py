@@ -326,6 +326,9 @@ def build_state_card(
         "destination": rotation_data.get("destination"),
         "destination_proba": rotation_data.get("destination_proba"),
         "threshold": rotation_data.get("threshold"),
+        "decision_reason": rotation_data.get("decision_reason"),
+        "raw_action": rotation_data.get("raw_action"),
+        "advice_age_s": rotation_data.get("advice_age_s"),
     }
     for warning in rotation_data.get("warnings") or []:
         if warning not in warnings:

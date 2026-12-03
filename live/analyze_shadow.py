@@ -195,10 +195,13 @@ def main() -> None:
     plan_outcome_count = sum(
         1 for r in records if r.get("record_type") == "plan_outcome"
     )
+    gate_records = [
+        r for r in records if r.get("record_type") == "rotation_gate"
+    ]
     print(
         f"records: {len(records)}  (advice={len(advice)}, outcome={len(outcomes)}, "
-        f"plan={plan_count}, plan_llm={llm_count}, "
-        f"plan_outcome={plan_outcome_count})"
+        f"rotation_gate={len(gate_records)}, plan={plan_count}, "
+        f"plan_llm={llm_count}, plan_outcome={plan_outcome_count})"
     )
 
     if advice:
@@ -222,10 +225,36 @@ def main() -> None:
         print("advice actions:", dict(actions))
         print("advice confidence:", dict(confidence))
         print("destinations:", dict(destinations))
+        decision_reasons = Counter(
+            r.get("decision_reason") for r in advice if r.get("decision_reason")
+        )
+        if decision_reasons:
+            print("decision reasons:", dict(decision_reasons))
         if warnings:
             print("advice warnings:")
             for warning, count in warnings.most_common():
                 print(f"  {count:>4}  {warning}")
+
+        by_round: dict[tuple, list[dict]] = defaultdict(list)
+        for record in advice:
+            by_round[(record.get("match_map"), record.get("round"))].append(record)
+        switches = []
+        for round_records in by_round.values():
+            ordered = sorted(round_records, key=lambda record: str(record.get("ts")))
+            actions = [record.get("action") for record in ordered]
+            switches.append(
+                sum(1 for left, right in zip(actions, actions[1:]) if left != right)
+            )
+        if switches:
+            print(
+                f"advice switches per round: max={max(switches)} "
+                f"mean={sum(switches) / len(switches):.2f} "
+                f"rounds={len(switches)}"
+            )
+
+    if gate_records:
+        gate_reasons = Counter(r.get("decision_reason") for r in gate_records)
+        print("gate outcomes:", dict(gate_reasons))
 
         feature_rows = [
             record["features"]

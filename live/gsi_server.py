@@ -28,6 +28,7 @@ from urllib.parse import urlparse
 try:  # package import (tests, `python -m live.gsi_server`)
     from .advisor import RoundHistory, advise
     from .area_lookup import AreaLookup
+    from .decision_gate import DecisionGate, GateConfig
     from .midround.agent import MidroundAgent
     from .midround.llm_planner import (
         DEFAULT_OLLAMA_URL,
@@ -38,6 +39,7 @@ try:  # package import (tests, `python -m live.gsi_server`)
 except ImportError:  # script import (`python live/gsi_server.py`)
     from advisor import RoundHistory, advise  # type: ignore
     from area_lookup import AreaLookup  # type: ignore
+    from decision_gate import DecisionGate, GateConfig  # type: ignore
     from midround.agent import MidroundAgent  # type: ignore
     from midround.llm_planner import (  # type: ignore
         DEFAULT_OLLAMA_URL,
@@ -265,6 +267,10 @@ function priorText(value) {
   }[value] || value || '未知';
 }
 function rotationReason(r) {
+  const gateReasons = ['no_spot', 'abstain', 'hysteresis', 'spot_hold', 'invalid_input'];
+  if (gateReasons.includes(r.decision_reason)) {
+    return translateText(r.reason || '');
+  }
   const f = r.features;
   if (f && f.enemy_nearest_area) {
     const area = areaText(f.enemy_nearest_area);
@@ -605,6 +611,7 @@ class AppState:
         area_lookup: AreaLookup | None = None,
         outcome_horizon: float = 5.0,
         midround_agent: MidroundAgent | None = None,
+        decision_gate: DecisionGate | None = None,
     ) -> None:
         self.lock = threading.Lock()
         self.payload: dict[str, Any] | None = None
@@ -612,6 +619,7 @@ class AppState:
         self.history = RoundHistory()
         self.updated_at = 0.0
         self.rotation_advisor = rotation_advisor
+        self.decision_gate = decision_gate or DecisionGate()
         self.shadow_log = shadow_log
         self.area_lookup = area_lookup or AreaLookup.load(
             DEFAULT_AREA_GRID, DEFAULT_PLACES
@@ -630,6 +638,8 @@ class AppState:
         self.last_event_at = 0.0
         self.last_log_key: tuple[Any, ...] | None = None
         self.last_log_at = 0.0
+        self.last_gate_key: tuple[Any, ...] | None = None
+        self.last_gate_at = 0.0
         self.round_key: tuple[str, int] | None = None
         self.round_live_started_at = 0.0
         self.last_rotation: dict[str, Any] | None = None
@@ -1012,7 +1022,14 @@ class AppState:
             "newly_visible_count": newly_visible,
         }
         rotation = self.rotation_advisor.advise(state)
+        rotation = self.decision_gate.apply(
+            rotation,
+            round_key=(str(map_data.get("name", "")), round_num),
+            newly_visible_count=newly_visible,
+            now=now,
+        )
         logged = self._maybe_log(rotation, map_data, round_num, phase, radar_age)
+        self._maybe_log_gate(rotation, map_data, round_num, radar_age)
         if logged and rotation.get("action") in OUTCOME_ACTIONS:
             features = rotation.get("features") or {}
             self.pending_outcomes.append(
@@ -1054,6 +1071,7 @@ class AppState:
             "NO_RADAR",
             "NO_TEAMMATE_DATA",
             "NO_POSITION",
+            "MONITORING",
         }:
             return False
         now = time.time()
@@ -1078,6 +1096,9 @@ class AppState:
             "radar_age_s": radar_age,
             "posture": rotation.get("posture"),
             "reason": rotation.get("reason"),
+            "decision_reason": rotation.get("decision_reason"),
+            "raw_action": rotation.get("raw_action"),
+            "advice_age_s": rotation.get("advice_age_s"),
             "warnings": rotation.get("warnings", []),
             # Full feature row: lets us compare the live distribution with the
             # training event dataset after a session.
@@ -1087,6 +1108,50 @@ class AppState:
             ),
         }
         return self._write_record(record)
+
+    def _maybe_log_gate(
+        self,
+        rotation: dict[str, Any],
+        map_data: dict[str, Any],
+        round_num: int,
+        radar_age: float | None,
+    ) -> bool:
+        """Log non-call gate outcomes at a low rate.
+
+        This is what separates "the model said HOLD" from "there was no valid
+        input / no new spot / an abstain". Hysteresis keeps a valid call and is
+        already covered by the advice record.
+        """
+        if self.shadow_log is None:
+            return False
+        reason = rotation.get("decision_reason")
+        if reason not in {"no_spot", "abstain", "invalid_input"}:
+            return False
+        now = time.time()
+        if now - self.last_gate_at < 2.0:
+            return False
+        key = (round_num, reason, str(rotation.get("raw_action")))
+        if key == self.last_gate_key and now - self.last_gate_at < 10.0:
+            return False
+        self.last_gate_key = key
+        self.last_gate_at = now
+        features = rotation.get("features") or {}
+        return self._write_record(
+            {
+                "record_type": "rotation_gate",
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "match_map": map_data.get("name"),
+                "round": round_num,
+                "decision_reason": reason,
+                "action": rotation.get("action"),
+                "raw_action": rotation.get("raw_action"),
+                "stage1_proba": rotation.get("stage1_proba"),
+                "newly_visible_count": features.get("newly_visible_count"),
+                "radar_available": rotation.get("radar_available"),
+                "radar_age_s": radar_age,
+                "reason": rotation.get("reason"),
+            }
+        )
 
     def _write_record(self, record: dict[str, Any]) -> bool:
         if self.shadow_log is None:
@@ -1344,6 +1409,26 @@ def main() -> None:
         help="Seconds after an advice before logging what the player actually did.",
     )
     parser.add_argument(
+        "--spot-only",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Advise only on a new enemy spot (default); --no-spot-only advises continuously.",
+    )
+    parser.add_argument("--abstain-low", type=float, default=0.45)
+    parser.add_argument("--abstain-high", type=float, default=0.65)
+    parser.add_argument(
+        "--hysteresis",
+        type=int,
+        default=2,
+        help="Consecutive spot events required before switching the call.",
+    )
+    parser.add_argument(
+        "--advice-ttl",
+        type=float,
+        default=5.0,
+        help="Seconds a spot-triggered call stays visible without a new spot.",
+    )
+    parser.add_argument(
         "--area-grid",
         type=Path,
         default=DEFAULT_AREA_GRID,
@@ -1404,6 +1489,22 @@ def main() -> None:
     else:
         print("LLM backend disabled; using the kernel template plan.")
 
+    gate = DecisionGate(
+        GateConfig(
+            spot_only=args.spot_only,
+            abstain_low=args.abstain_low,
+            abstain_high=args.abstain_high,
+            hysteresis_n=args.hysteresis,
+            spot_ttl_s=args.advice_ttl,
+        )
+    )
+    print(
+        "Decision gate: "
+        f"spot_only={args.spot_only} abstain=({args.abstain_low},"
+        f"{args.abstain_high}) hysteresis={args.hysteresis} "
+        f"ttl={args.advice_ttl}s"
+    )
+
     area_lookup = AreaLookup.load(args.area_grid, DEFAULT_PLACES)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.state = AppState(  # type: ignore[attr-defined]
@@ -1412,6 +1513,7 @@ def main() -> None:
         area_lookup=area_lookup,
         outcome_horizon=args.outcome_horizon,
         midround_agent=agent,
+        decision_gate=gate,
     )
     server.token = args.token  # type: ignore[attr-defined]
     server.verbose = args.verbose  # type: ignore[attr-defined]

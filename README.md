@@ -118,7 +118,7 @@ cs2-assistant/
 │   ├── midround/            # state card, routes, candidates, cache, LLM
 │   ├── models/              # rotation policy, radar configs, area grid
 │   ├── gsi_config/          # CS2 GSI config file
-│   ├── tests/               # 173 unit tests
+│   ├── tests/               # 185 unit tests
 │   └── README.md            # setup, endpoints and limitations
 ├── data/                    # generated benchmark data
 ├── results/                 # generated metrics, predictions and summaries
@@ -302,9 +302,9 @@ a place in the product.
 2. **Fix live feature drift.** Enemy alive counts now come from the top HUD;
    teammate health is still fixed at 100. Read real teammate health from the
    HUD health bars next.
-3. **Consider spot-event gating.** The model was trained on enemy-spot events
-   but is queried continuously. Evaluate advice only when
-   `newly_visible_count > 0`, or add a `--spot-only` mode.
+3. **Spot-event gating is implemented** (default `--spot-only`, abstain band,
+   two-spot hysteresis, 5 s TTL). Validate the per-round switch count in a new
+   shadow session with `analyze_shadow.py`.
 4. **Cost-sensitive stage-1 threshold.** After the input fixes, choose the
    operating point from the cost of a false vs a missed rotation instead of a
    fixed 0.6.
@@ -403,7 +403,7 @@ Limitations:
   prices are hand-written;
 - no win-rate improvement has been demonstrated.
 
-Tests: `python -m unittest discover -s live/tests -t .` — 173 tests. The vision
+Tests: `python -m unittest discover -s live/tests -t .` — 185 tests. The vision
 and screenshot tests need Pillow/numpy/scipy and skip when those packages or
 the screenshot fixtures are missing; the rest are standard-library only.
 

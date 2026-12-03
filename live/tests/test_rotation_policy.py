@@ -201,6 +201,43 @@ class ServerIntegrationTests(unittest.TestCase):
             {"HOLD", "ROTATE_A", "ROTATE_B", "ROTATE_MID", "ROTATE_CT"},
         )
 
+    def test_gate_reason_is_visible_and_spot_call_holds(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state = AppState(
+                RotationAdvisor.load(MODEL_PATH),
+                shadow_log=Path(tmp) / "shadow.jsonl",
+            )
+            state.update(gsi_payload())
+            state.update_radar(radar_payload())
+            first = state.last_rotation
+            self.assertIn(first["decision_reason"], {"spot", "hold", "abstain"})
+            self.assertIn("raw_action", first)
+            second = state.snapshot()["rotation"]
+            # No new spot: a call is held briefly, otherwise we are monitoring.
+            self.assertIn(
+                second["decision_reason"], {"spot_hold", "no_spot", "abstain"}
+            )
+
+            records = [
+                json.loads(line)
+                for line in (Path(tmp) / "shadow.jsonl")
+                .read_text(encoding="utf-8")
+                .splitlines()
+                if line.strip()
+            ]
+            gates = [
+                record
+                for record in records
+                if record.get("record_type") == "rotation_gate"
+            ]
+            self.assertTrue(any(r.get("decision_reason") == "invalid_input" for r in gates))
+            advice = [
+                record for record in records if record.get("record_type") == "advice"
+            ]
+            if advice:
+                self.assertIn("decision_reason", advice[0])
+                self.assertIn("raw_action", advice[0])
+
     def test_live_round_without_radar(self) -> None:
         state = AppState(RotationAdvisor.load(MODEL_PATH), shadow_log=None)
         state.update(gsi_payload())

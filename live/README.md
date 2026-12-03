@@ -72,6 +72,25 @@ perception module posts data to `POST /radar`, at least one enemy is visible,
 and teammate positions are present. This is deliberate: the policy was trained
 with radar features and is out of distribution without them.
 
+### Decision gates (W3)
+
+The raw policy answers on every update; the server applies three gates by
+default before showing a call:
+
+- **spot-only** (`--spot-only`, default; disable with `--no-spot-only`): a call
+  is produced only on a new enemy spot. A spot-triggered call stays visible for
+  `--advice-ttl` seconds (default 5).
+- **abstain band** (`--abstain-low 0.45 --abstain-high 0.65`): probabilities in
+  the band show `MONITORING` (观察中) instead of a coin-flip call.
+- **hysteresis** (`--hysteresis 2`): a different action must repeat on that many
+  spot events before the displayed call switches.
+
+Every rotation result carries `decision_reason`: `spot`, `hold`, `model`
+(no-spot mode), `no_spot`, `spot_hold`, `abstain`, `hysteresis` or
+`invalid_input`, plus `raw_action`. Gate outcomes that are not a call are
+written as `rotation_gate` records, so the log can separate "model said HOLD"
+from "no valid input / no new spot".
+
 ### Radar feed contract
 
 `POST http://127.0.0.1:3000/radar` (same token as the GSI config):
@@ -387,7 +406,9 @@ Every rotation call is appended to `live/shadow_log.jsonl` (disable with
   hotkey (`adopted`, `actual_action`, `actual_area`, `status`; statuses are
   `ok`, `died`, `round_changed`, `not_live`, `no_position`);
 - `perception` — a failed radar localization, at most once per reason per
-  10 s, with `reason`, `labels_found`, `scale_error_min` and `dot_counts`.
+  10 s, with `reason`, `labels_found`, `scale_error_min` and `dot_counts`;
+- `rotation_gate` — a non-call rotation outcome (`no_spot`, `abstain`,
+  `invalid_input`) at most once per reason per 10 s.
 
 Adoption means the player's area at the horizon equals the plan's target area
 (so holding and rotating are both measurable). Plans made without a usable
@@ -405,9 +426,10 @@ python live/analyze_shadow.py live/shadow_log.jsonl
 python live/diagnose_perception.py live/shadow_log.jsonl
 ```
 
-It reports advice coverage, action/confidence distributions, exact match rate,
-and binary rotate precision/recall/false/missed rates. For the mid-round agent
-it also reports plan source distribution, call lengths, LLM latency and
+It reports advice coverage, action/confidence distributions, decision-reason
+distribution, per-round advice switches, gate outcomes, exact match rate and
+binary rotate precision/recall/false/missed rates. For the mid-round agent it
+also reports plan source distribution, call lengths, LLM latency and
 attempt/validation failures, plus adoption rate at 3 s / 5 s split by
 `llm` vs `template`. The log is the intended input for the "prompt vs no
 prompt" decision; it does not change the game and does not show a prompt
@@ -467,7 +489,7 @@ python -m unittest discover -s live/tests -t .
 
 The tests use synthetic GSI payloads; they do not require CS2. The rotation
 tests also check that the stdlib tree traversal matches scikit-learn exactly
-(`test_tree_traversal_matches_sklearn`). Current suite: 173 tests, including
+(`test_tree_traversal_matches_sklearn`). Current suite: 185 tests, including
 the mid-round state card, route graph, candidates, plan cache, agent, validator,
 LLM planner/backends and HTTP routes; the radar parser tests and the screenshot
 integration test need Pillow/numpy/scipy and skip in the stdlib-only run. LLM
