@@ -214,7 +214,7 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 - [x] 影子日志新增 `decision_reason`（spot / no_spot / abstain / hold）
 - [x] 新增单测覆盖三个门限
 
-**状态（2026-12-03）**：门限逻辑已实现（`live/decision_gate.py`），默认 `--spot-only`，可 `--no-spot-only` 关闭；`--abstain-low/--abstain-high`、`--hysteresis`、`--advice-ttl` 可配。`decision_reason` 取值：`spot / hold / model / no_spot / spot_hold / abstain / hysteresis / invalid_input`。非调用帧以 `record_type: rotation_gate` 低速率记录（每原因每 10 秒最多一条），`analyze_shadow.py` 新增 gate 原因分布和“每回合建议切换次数”。12 项门限单测，总测试 185。
+**状态（2026-12-03）**：门限逻辑已实现（`live/decision_gate.py`），默认 `--spot-only`，可 `--no-spot-only` 关闭；`--abstain-low/--abstain-high`、`--hysteresis`、`--advice-ttl` 可配。线上 `newly_visible_count` 以 2 秒冷却近似训练侧的 spot cooldown；滞回只统计 spot 帧，避免 10 Hz 刷新把切换时间压到 200 ms。`decision_reason` 取值：`spot / hold / model / no_spot / spot_hold / abstain / hysteresis / invalid_input`。非调用帧以 `record_type: rotation_gate` 低速率记录（每原因每 10 秒最多一条），`analyze_shadow.py` 新增 gate 原因分布和“每回合建议切换次数”。12 项门限单测，总测试 185。
 
 旧影子日志（W3 之前）的每回合建议切换：max 9、mean 4.4；W3 后的目标 ≤2，需新一轮影子局验证——因此最后一项仍未勾选。
 
