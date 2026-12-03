@@ -1,7 +1,7 @@
 # Mid-round Agent 实现规划
 
 > **状态（2026-10-23）：M1–M4 已实现，M5（真实对局 shadow）进行中。**
-> 代码见 `live/midround/`，当前功能摘要见 `PROJECT_SUMMARY_2.md`。本文保留
+> 代码见 `../live/midround/`，当前功能摘要见 `PROJECT_SUMMARY_2.md`。本文保留
 > 模块拆分、接口、数据契约、测试顺序和里程碑记录。
 >
 > 对应设计文档：`MIDROUND_AGENT_DESIGN.md`

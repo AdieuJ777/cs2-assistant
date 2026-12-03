@@ -122,11 +122,13 @@ cs2-assistant/
 │   └── README.md            # setup, endpoints and limitations
 ├── data/                    # generated benchmark data
 ├── results/                 # generated metrics, predictions and summaries
+├── docs/                    # project documentation (see docs/README.md)
+│   ├── HANDOFF.md           # migration / handoff context
+│   ├── PROJECT_SUMMARY.md   # phase history and experiment conclusions
+│   ├── PROJECT_SUMMARY_2.md # current feature/status summary
+│   ├── MIDROUND_AGENT_DESIGN.md
+│   └── MIDROUND_AGENT_IMPLEMENTATION_PLAN.md
 ├── README.zh-CN.md          # Chinese quick start
-├── PROJECT_SUMMARY.md       # phase history and experiment conclusions
-├── PROJECT_SUMMARY_2.md     # current feature/status summary
-├── MIDROUND_AGENT_DESIGN.md # mid-round agent design record
-├── MIDROUND_AGENT_IMPLEMENTATION_PLAN.md
 └── requirements*.txt
 ```
 

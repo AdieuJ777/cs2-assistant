@@ -120,11 +120,13 @@ cs2-assistant/
 │   └── models/                  # 模型、标定、区域网格
 ├── data/                        # 生成的基准数据
 ├── results/                     # 实验指标和总结
+├── docs/                        # 项目文档（见 docs/README.md）
+│   ├── HANDOFF.md               # 迁移/交接上下文
+│   ├── PROJECT_SUMMARY.md       # 阶段与实验结论
+│   ├── PROJECT_SUMMARY_2.md     # 当前功能与状态
+│   ├── MIDROUND_AGENT_DESIGN.md # 中期指令设计记录
+│   └── MIDROUND_AGENT_IMPLEMENTATION_PLAN.md
 ├── README.md                    # 英文详细说明
-├── PROJECT_SUMMARY.md           # 阶段与实验结论
-├── PROJECT_SUMMARY_2.md         # 当前功能与状态
-├── MIDROUND_AGENT_DESIGN.md     # 中期指令设计记录
-├── MIDROUND_AGENT_IMPLEMENTATION_PLAN.md
 └── README.zh-CN.md              # 本文件
 ```
 
@@ -242,10 +244,12 @@ uv run --with pillow --with numpy --with scipy python -m unittest live.tests.tes
 ## 更多文档
 
 - [README.md](README.md)：英文详细说明
+- [docs/README.md](docs/README.md)：文档索引
 - [live/README.md](live/README.md)：局内助手的安装、端点、雷达契约和限制
-- [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md)：阶段与实验结论
-- [PROJECT_SUMMARY_2.md](PROJECT_SUMMARY_2.md)：当前功能、版本演进和状态
-- [MIDROUND_AGENT_DESIGN.md](MIDROUND_AGENT_DESIGN.md) / [MIDROUND_AGENT_IMPLEMENTATION_PLAN.md](MIDROUND_AGENT_IMPLEMENTATION_PLAN.md)：中期指令设计与实现记录
+- [docs/HANDOFF.md](docs/HANDOFF.md)：迁移/交接上下文（换电脑或换 Agent 时先看这个）
+- [docs/PROJECT_SUMMARY.md](docs/PROJECT_SUMMARY.md)：阶段与实验结论
+- [docs/PROJECT_SUMMARY_2.md](docs/PROJECT_SUMMARY_2.md)：当前功能、版本演进和状态
+- [docs/MIDROUND_AGENT_DESIGN.md](docs/MIDROUND_AGENT_DESIGN.md) / [docs/MIDROUND_AGENT_IMPLEMENTATION_PLAN.md](docs/MIDROUND_AGENT_IMPLEMENTATION_PLAN.md)：中期指令设计与实现记录
 - [benchmarks/enemy_visibility/README.md](benchmarks/enemy_visibility/README.md)：事件驱动雷达实验
 - [results/enemy_visibility/summary.md](results/enemy_visibility/summary.md)：实验结果汇总
 

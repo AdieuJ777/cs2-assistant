@@ -1,7 +1,7 @@
 """Assemble the mid-round state card from raw GSI + radar payloads.
 
 This module has no decision logic. It only normalises the two live inputs into
-the single JSON-serialisable document described in ``MIDROUND_AGENT_DESIGN.md``
+the single JSON-serialisable document described in ``docs/MIDROUND_AGENT_DESIGN.md``
 and marks every field whose source is a default rather than a measurement.
 """
 

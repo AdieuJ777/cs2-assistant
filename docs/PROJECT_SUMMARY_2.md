@@ -1,6 +1,6 @@
 # CS2 决策助手：从 v1 到现阶段的功能总结
 
-> 截至 2026-11-05。本文只概括“实现的功能和演进”，完整实验结论见 `PROJECT_SUMMARY.md`，安装说明见 `README.zh-CN.md`。
+> 截至 2026-11-05。本文只概括“实现的功能和演进”，完整实验结论见 `PROJECT_SUMMARY.md`，安装说明见 `../README.zh-CN.md`。
 
 ## 一句话总结
 
@@ -178,13 +178,14 @@ uv run --with pandas --with pyarrow python live/compare_live_features.py live/sh
 
 ## 文件索引
 
-- `README.zh-CN.md` — 中文安装与使用
-- `README.md` — 英文详细说明
+- `../README.zh-CN.md` — 中文安装与使用
+- `../README.md` — 英文详细说明
 - `PROJECT_SUMMARY.md` — 早期阶段与实验结论
 - `PROJECT_SUMMARY_2.md` — 本文
-- `live/README.md` — live 架构、端点、雷达契约、限制
-- `benchmarks/economy_inference/README.md` — 敌方经济推断
-- `benchmarks/action_selection/README.md` — 动作选择与后续策略实验
-- `benchmarks/enemy_visibility/README.md` — 事件驱动雷达数据集
+- `HANDOFF.md` — 迁移/交接上下文
+- `../live/README.md` — live 架构、端点、雷达契约、限制
+- `../benchmarks/economy_inference/README.md` — 敌方经济推断
+- `../benchmarks/action_selection/README.md` — 动作选择与后续策略实验
+- `../benchmarks/enemy_visibility/README.md` — 事件驱动雷达数据集
 - `results/enemy_visibility/summary.md` — 实验指标汇总
 - `MIDROUND_AGENT_DESIGN.md` / `MIDROUND_AGENT_IMPLEMENTATION_PLAN.md` — 中期指令设计与实现记录

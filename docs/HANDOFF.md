@@ -2,7 +2,7 @@
 
 > 用途：把 `cs2-assistant` 迁移到另一台电脑、另一个 Codex/Agent 环境，或隔一段时间重新接手时，用它快速恢复背景、决策和代码状态。
 >
-> 本文是"交接文档"，不是用户手册。用户手册见 `README.md`、`README.zh-CN.md`、`live/README.md`；阶段总结见 `PROJECT_SUMMARY.md`、`PROJECT_SUMMARY_2.md`；实现规划见 `MIDROUND_AGENT_IMPLEMENTATION_PLAN.md`。
+> 本文是"交接文档"，不是用户手册。用户手册见 `../README.md`、`../README.zh-CN.md`、`../live/README.md`；阶段总结见 `PROJECT_SUMMARY.md`、`PROJECT_SUMMARY_2.md`；实现规划见 `MIDROUND_AGENT_IMPLEMENTATION_PLAN.md`。
 
 最后更新：2026-12-03
 代码状态：`main` 分支，HEAD = `5e6c875 已把说明文档与当前实现对齐`，工作区干净，无 tag。
@@ -49,6 +49,7 @@ cs2-assistant/
 │   └── enemy_visibility/   # 事件驱动雷达数据集 + 两阶段策略导出
 ├── data/                   # 已提交的小数据集（parquet + 雷达截图，约 18 MB）
 ├── results/                # 已提交的实验结果 JSON/CSV（约 424 KB）
+├── docs/                   # 项目文档（本文件所在目录，索引见 docs/README.md）
 ├── live/                   # ★ 实时系统，当前工作重心
 │   ├── gsi_server.py       # HTTP 服务端（GSI 接收 + 网页 + /plan + /agent/*）
 │   ├── advisor.py          # 买/保规则引擎
