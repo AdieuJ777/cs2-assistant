@@ -8,6 +8,9 @@ number follows PEP 440.
 
 ### Changed
 
+- CI now has a `radar` job that installs `requirements-radar.txt` and runs the
+  full 194-test suite, so the parser/HUD screenshot tests are exercised instead
+  of skipped. Ruff/pyproject packaging is still pending.
 - Parallel A: the LLM is now explanation-only. `MidroundAgent` keeps the
   template `selected_id/action/target_area/call` and replaces only
   `reason_short`; the LLM's own selection and call are recorded as

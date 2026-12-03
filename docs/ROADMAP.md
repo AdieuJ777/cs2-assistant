@@ -417,6 +417,8 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 
 全量测试（含 radar 依赖）+ ruff + `pyproject.toml`。
 
+**状态（2026-12-03）**：CI 已增加 `radar` job，安装 `requirements-radar.txt` 后跑全量 194 项测试，雷达解析/HUD 截图不再在 CI 中跳过。ruff 与 `pyproject.toml` 尚未接入（现有代码未做全库 lint，贸然接入会让 CI 变红）。
+
 ### D · `.dem` 数据扩充（3 人日）
 
 CounterStrike-1K 已排除。用 Awpy 解析 20–50 场新 demo：
