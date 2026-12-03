@@ -323,6 +323,7 @@ def build_state_card(
         "available": model_available,
         "status": rotation_action,
         "stage1_proba": rotation_data.get("stage1_proba"),
+        "stage1_proba_raw": rotation_data.get("stage1_proba_raw"),
         "destination": rotation_data.get("destination"),
         "destination_proba": rotation_data.get("destination_proba"),
         "threshold": rotation_data.get("threshold"),

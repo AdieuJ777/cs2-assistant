@@ -4,7 +4,7 @@
 >
 > 与 [HANDOFF.md](HANDOFF.md) 的分工：HANDOFF 讲"是什么、为什么这么设计、怎么迁移"；本文只讲"研究问题、排期、依赖、验收、裁剪线"。
 >
-> 最后更新：2026-12-03　基线：`v0.4.0-alpha`（W0）　测试：190 项通过
+> 最后更新：2026-12-03　基线：`v0.4.0-alpha`（W0）　测试：194 项通过
 
 ---
 
@@ -214,7 +214,7 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 - [x] 影子日志新增 `decision_reason`（spot / no_spot / abstain / hold）
 - [x] 新增单测覆盖三个门限
 
-**状态（2026-12-03）**：门限逻辑已实现（`live/decision_gate.py`），默认 `--spot-only`，可 `--no-spot-only` 关闭；`--abstain-low/--abstain-high`、`--hysteresis`、`--advice-ttl` 可配。线上 `newly_visible_count` 以 2 秒冷却近似训练侧的 spot cooldown；滞回只统计 spot 帧，避免 10 Hz 刷新把切换时间压到 200 ms。`decision_reason` 取值：`spot / hold / model / no_spot / spot_hold / abstain / hysteresis / invalid_input`。非调用帧以 `record_type: rotation_gate` 低速率记录（每原因每 10 秒最多一条），`analyze_shadow.py` 新增 gate 原因分布和“每回合建议切换次数”。12 项门限单测，总测试 190。
+**状态（2026-12-03）**：门限逻辑已实现（`live/decision_gate.py`），默认 `--spot-only`，可 `--no-spot-only` 关闭；`--abstain-low/--abstain-high`、`--hysteresis`、`--advice-ttl` 可配。线上 `newly_visible_count` 以 2 秒冷却近似训练侧的 spot cooldown；滞回只统计 spot 帧，避免 10 Hz 刷新把切换时间压到 200 ms。`decision_reason` 取值：`spot / hold / model / no_spot / spot_hold / abstain / hysteresis / invalid_input`。非调用帧以 `record_type: rotation_gate` 低速率记录（每原因每 10 秒最多一条），`analyze_shadow.py` 新增 gate 原因分布和“每回合建议切换次数”。12 项门限单测，总测试 194。
 
 旧影子日志（W3 之前）的每回合建议切换：max 9、mean 4.4；W3 后的目标 ≤2，需新一轮影子局验证——因此最后一项仍未勾选。
 
@@ -291,9 +291,41 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 
 **完成定义**：
 
-- [ ] 校准后 ECE 显著下降（并列 CI）
-- [ ] 阈值选择有显式的代价假设文档
-- [ ] 敏感性分析：代价比在 ±50% 波动时阈值变化范围
+- [x] 校准后 ECE 显著下降（并列 CI）
+- [x] 阈值选择有显式的代价假设文档
+- [x] 敏感性分析：代价比在 ±50% 波动时阈值变化范围
+
+**状态（2026-12-03）**：已完成。
+
+- 固定切分协议：训练 5 场 → 在 2 场验证集上拟合校准器 → 在 2 场测试集上评估。脚本 `benchmarks/enemy_visibility/run_calibration.py`。
+- 校准器选择：Platt 胜出。等渗回归在验证集 Brier 上仅好 0.0045，低于预设 0.005 的简约性阈值；且等渗的阶梯概率可能跳过 W3 弃权带。Platt 在测试集 Brier 0.127 / ECE 0.039，均优于等渗（0.131 / 0.050）。
+- 测试集（665 行 / 150 转点）：
+
+| 方法 | AP | AUC | Brier | ECE |
+|---|---:|---:|---:|---:|
+| 原始概率 | 0.562 | 0.846 | 0.162 | 0.185 |
+| Platt | **0.562** | **0.846** | **0.127** | **0.039** |
+| 等渗 | 0.540 | 0.841 | 0.131 | 0.050 |
+
+- Platt 的 ECE 95% CI 为 [0.027, 0.071]，Brier 为 [0.113, 0.141]，均明显低于原始 ECE 0.185（行级 bootstrap，1,000 次）。
+- 代价假设：错误转点成本 1，漏转成本 2（漏转丢点更贵）；敏感性覆盖比值 1–3。
+- 验证集选阈值、测试集报告：
+
+| 代价比（漏转/误转） | 阈值 | 成本/决策 | 精确率 | 召回 | 误转率 | 漏转率 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1.0 | 0.43 | 0.199 | 0.550 | 0.660 | 0.157 | 0.340 |
+| 1.5 | 0.33 | 0.255 | 0.502 | 0.727 | 0.210 | 0.273 |
+| **2.0** | **0.33** | **0.286** | **0.502** | **0.727** | **0.210** | **0.273** |
+| 2.5 | 0.33 | 0.317 | 0.502 | 0.727 | 0.210 | 0.273 |
+| 3.0 | 0.28 | 0.319 | 0.492 | 0.807 | 0.243 | 0.193 |
+| 固定 0.60 | 0.60 | 0.349 | 0.632 | 0.320 | 0.054 | 0.680 |
+
+- 代价比 2 时，阈值 0.33 把测试成本从固定 0.6 的 0.349 降到 0.286，代价是误转率从 5.4% 升到 21.0%、漏转率从 68.0% 降到 27.3%。
+- 部署 artifact 升到 version 3：用全数据 5 折 OOF 概率拟合 Platt（a=1.3734, b=-1.0565），按同一代价模型选阈值 **0.29**；`live/rotation_policy.py` 在阈值判断前应用校准，并保留 `stage1_proba_raw`。
+- W3 弃权带改为**单侧** `[threshold-0.10, threshold]`：阈值是代价最优的调用切点，双边带会把有效切点推高、抵消 W6 的优化；显式 `--abstain-low/--abstain-high` 仍可覆盖。
+- 产物：`results/enemy_visibility/calibration_5s.{json,md}`、`reliability_5s.png`、`threshold_cost_5s.png`。
+
+**限制**：固定测试集只有 2 场；OOF 校准的部署参数与固定切分报告的参数不同（训练集不同）。真实对局仍需要用 W5 验证误转率是否可接受。
 
 ---
 
@@ -432,7 +464,7 @@ W4 ──► W7 ─────────────────────�
 ```text
 第 1 步（10 分钟）
   git clone → python -m unittest discover -s live/tests -t .
-  期望 190 项通过；不通过先修环境，不要改代码。
+  期望 194 项通过；不通过先修环境，不要改代码。
 
 第 2 步（30 分钟）
   读 docs/HANDOFF.md §0 §3 §7

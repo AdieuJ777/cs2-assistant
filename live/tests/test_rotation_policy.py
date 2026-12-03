@@ -56,14 +56,26 @@ class RotationPolicyTests(unittest.TestCase):
 
     def test_tree_traversal_matches_sklearn(self) -> None:
         for example in self.policy.artifact["parity_examples"]:
-            result = self.policy.predict_encoded(example["encoded"])
+            result = self.policy.predict_encoded(
+                example["encoded"], calibrate=False
+            )
             self.assertAlmostEqual(
-                result["stage1_proba"], example["stage1_proba"], places=9
+                result["stage1_proba_raw"], example["stage1_proba"], places=9
             )
             self.assertEqual(
                 self.policy.artifact["actions"].index(result["destination_argmax"]),
                 example["stage2_action"],
             )
+
+    def test_calibrated_probability_is_bounded_and_raw_is_kept(self) -> None:
+        example = self.policy.artifact["parity_examples"][0]
+        raw = self.policy.predict_encoded(example["encoded"], calibrate=False)
+        calibrated = self.policy.predict_encoded(example["encoded"])
+        self.assertGreaterEqual(calibrated["stage1_proba"], 0.0)
+        self.assertLessEqual(calibrated["stage1_proba"], 1.0)
+        self.assertAlmostEqual(
+            calibrated["stage1_proba_raw"], raw["stage1_proba_raw"], places=12
+        )
 
     def test_state_features(self) -> None:
         features = state_to_features(self.policy.artifact, base_state())

@@ -15,10 +15,11 @@ ROUND = ("de_dust2", 5)
 
 
 def rotation(
-    action: str = "ROTATE_A", probability: float = 0.8
+    action: str = "ROTATE_A", probability: float = 0.8, threshold: float = 0.6
 ) -> dict:
     return {
         "action": action,
+        "threshold": threshold,
         "destination": action if action.startswith("ROTATE") else None,
         "confidence": "high",
         "confidence_value": probability,
@@ -37,9 +38,9 @@ class DecisionGateTests(unittest.TestCase):
         self.gate = DecisionGate()
 
     def apply(self, action="ROTATE_A", probability=0.8, *, spot=1, now=10.0,
-              round_key=ROUND):
+              round_key=ROUND, threshold=0.6):
         return self.gate.apply(
-            rotation(action, probability),
+            rotation(action, probability, threshold),
             round_key=round_key,
             newly_visible_count=spot,
             now=now,
@@ -71,6 +72,28 @@ class DecisionGateTests(unittest.TestCase):
         self.assertEqual(result["action"], "MONITORING")
         self.assertEqual(result["decision_reason"], "abstain")
         self.assertIsNone(result["destination"])
+
+    def test_abstain_band_follows_the_policy_threshold(self) -> None:
+        # Threshold 0.30 -> one-sided band 0.20-0.30; calls start at 0.30.
+        abstain = self.apply(probability=0.25, threshold=0.3)
+        self.assertEqual(abstain["decision_reason"], "abstain")
+        call = self.apply(probability=0.35, threshold=0.3)
+        self.assertEqual(call["decision_reason"], "spot")
+
+    def test_calls_above_threshold_are_never_abstained(self) -> None:
+        result = self.apply(probability=0.65, threshold=0.6)
+        self.assertEqual(result["decision_reason"], "spot")
+        self.assertEqual(result["action"], "ROTATE_A")
+
+    def test_explicit_abstain_band(self) -> None:
+        gate = DecisionGate(GateConfig(abstain_low=0.45, abstain_high=0.55))
+        result = gate.apply(
+            rotation("ROTATE_A", 0.50, threshold=0.3),
+            round_key=ROUND,
+            newly_visible_count=1,
+            now=10.0,
+        )
+        self.assertEqual(result["decision_reason"], "abstain")
 
     def test_abstain_clears_held_spot(self) -> None:
         self.apply(spot=1, now=10.0)
@@ -133,6 +156,8 @@ class DecisionGateTests(unittest.TestCase):
     def test_config_validation(self) -> None:
         with self.assertRaises(ValueError):
             GateConfig(abstain_low=0.7, abstain_high=0.6)
+        with self.assertRaises(ValueError):
+            GateConfig(abstain_low=0.4)
         with self.assertRaises(ValueError):
             GateConfig(hysteresis_n=0)
 

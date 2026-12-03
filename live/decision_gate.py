@@ -37,14 +37,22 @@ INVALID_ACTIONS = {
 @dataclass
 class GateConfig:
     spot_only: bool = True
-    abstain_low: float = 0.45
-    abstain_high: float = 0.65
+    abstain_low: float | None = None
+    abstain_high: float | None = None
+    abstain_margin: float = 0.10
     hysteresis_n: int = 2
     spot_ttl_s: float = 5.0
 
     def __post_init__(self) -> None:
-        if self.abstain_low >= self.abstain_high:
+        if (self.abstain_low is None) != (self.abstain_high is None):
+            raise ValueError("set both abstain bounds or neither")
+        if (
+            self.abstain_low is not None
+            and self.abstain_low >= self.abstain_high
+        ):
             raise ValueError("abstain_low must be lower than abstain_high")
+        if self.abstain_margin <= 0:
+            raise ValueError("abstain_margin must be positive")
         if self.hysteresis_n < 1:
             raise ValueError("hysteresis_n must be at least 1")
         if self.spot_ttl_s < 0:
@@ -93,8 +101,9 @@ class DecisionGate:
             return out
 
         probability = rotation.get("stage1_proba")
+        abstain_low, abstain_high = self._abstain_band(rotation)
         if probability is not None and (
-            self.config.abstain_low < float(probability) < self.config.abstain_high
+            abstain_low < float(probability) < abstain_high
         ):
             self.pending_action = None
             self.pending_count = 0
@@ -102,9 +111,9 @@ class DecisionGate:
             return self._monitoring(
                 out,
                 "abstain",
-                f"P(rotate)={float(probability):.2f} is in the abstain band "
-                f"({self.config.abstain_low:.2f}-{self.config.abstain_high:.2f}); "
-                "watching instead of calling.",
+                f"P(rotate)={float(probability):.2f} is near the decision "
+                f"threshold; watching instead of calling "
+                f"(band {abstain_low:.2f}-{abstain_high:.2f}).",
             )
 
         spot = int(newly_visible_count or 0) > 0
@@ -156,6 +165,21 @@ class DecisionGate:
             self.spot_rotation = dict(out)
             self.spot_at = now
         return out
+
+    def _abstain_band(self, rotation: dict[str, Any]) -> tuple[float, float]:
+        """Use the configured band, or a one-sided band below the threshold.
+
+        The threshold is the W6 cost-optimal **call cutoff**. A symmetric band
+        would push the effective cutoff above it and silently undo the cost
+        optimisation, so the default band abstains on probabilities just below
+        the cutoff (borderline holds) and leaves all rotate calls above it
+        intact. Explicit ``--abstain-low/--abstain-high`` restores any band.
+        """
+        if self.config.abstain_low is not None:
+            return float(self.config.abstain_low), float(self.config.abstain_high)
+        threshold = float(rotation.get("threshold", 0.6))
+        margin = float(self.config.abstain_margin)
+        return max(0.0, threshold - margin), threshold
 
     def _apply_hysteresis(self, raw_action: str, *, count_this: bool) -> str:
         if self.emitted_action is None:

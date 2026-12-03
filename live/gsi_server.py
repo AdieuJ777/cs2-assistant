@@ -1091,6 +1091,8 @@ class AppState:
             "confidence": rotation.get("confidence"),
             "confidence_value": rotation.get("confidence_value"),
             "stage1_proba": rotation.get("stage1_proba"),
+            "stage1_proba_raw": rotation.get("stage1_proba_raw"),
+            "threshold": rotation.get("threshold"),
             "destination_proba": rotation.get("destination_proba"),
             "radar_available": rotation.get("radar_available"),
             "radar_age_s": radar_age,
@@ -1414,8 +1416,18 @@ def main() -> None:
         default=True,
         help="Advise only on a new enemy spot (default); --no-spot-only advises continuously.",
     )
-    parser.add_argument("--abstain-low", type=float, default=0.45)
-    parser.add_argument("--abstain-high", type=float, default=0.65)
+    parser.add_argument(
+        "--abstain-low",
+        type=float,
+        default=None,
+        help="Override the lower abstain bound (default: threshold - 0.10).",
+    )
+    parser.add_argument(
+        "--abstain-high",
+        type=float,
+        default=None,
+        help="Override the upper abstain bound (default: the call threshold).",
+    )
     parser.add_argument(
         "--hysteresis",
         type=int,
@@ -1498,11 +1510,15 @@ def main() -> None:
             spot_ttl_s=args.advice_ttl,
         )
     )
+    abstain_text = (
+        f"({args.abstain_low},{args.abstain_high})"
+        if args.abstain_low is not None
+        else "auto(threshold-0.10..threshold)"
+    )
     print(
         "Decision gate: "
-        f"spot_only={args.spot_only} abstain=({args.abstain_low},"
-        f"{args.abstain_high}) hysteresis={args.hysteresis} "
-        f"ttl={args.advice_ttl}s"
+        f"spot_only={args.spot_only} abstain={abstain_text} "
+        f"hysteresis={args.hysteresis} ttl={args.advice_ttl}s"
     )
 
     area_lookup = AreaLookup.load(args.area_grid, DEFAULT_PLACES)

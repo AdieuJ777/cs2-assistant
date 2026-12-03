@@ -243,6 +243,31 @@ Current pilot results (3,792 rows / 9 matches; test = 2 matches / 665 rows /
 The test split has only two matches; row-bootstrap CIs are reported but ignore
 match clustering. Re-run both scripts after the `.dem` expansion (parallel D).
 
+## W6: calibration and cost-sensitive threshold
+
+`run_calibration.py` fits Platt and isotonic calibrators on the validation
+matches and evaluates them on the test matches. Platt is selected (parsimony
+margin 0.005 over isotonic; isotonic steps can skip the W3 abstain band):
+
+| Method | AP | AUC | Brier | ECE |
+|---|---:|---:|---:|---:|
+| raw | 0.562 | 0.846 | 0.162 | 0.185 |
+| Platt | 0.562 | 0.846 | 0.127 | 0.039 |
+| isotonic | 0.540 | 0.841 | 0.131 | 0.050 |
+
+The cost model assumes a missed rotation costs twice a false rotation. At a
+ratio of 2 the validation-selected threshold is 0.33; on test it gives cost
+0.286/decision (P 0.502, R 0.727, false rotation 21.0%, missed 27.3%), versus
+0.349 for the fixed 0.6 (P 0.632, R 0.320, false 5.4%, missed 68.0%). The
+ratio-1-to-3 sensitivity table is in `results/enemy_visibility/calibration_5s.md`.
+
+The deployed artifact uses out-of-fold Platt over all matches (a=1.3734,
+b=-1.0565) and threshold 0.29. The W3 abstain band defaults to
+`[threshold-0.10, threshold]` so it does not raise the optimised call cutoff.
+
+Outputs: `results/enemy_visibility/calibration_5s.{json,md}`,
+`reliability_5s.png`, `threshold_cost_5s.png`.
+
 ## Next
 
 - The radar/HUD perception module is now implemented in `live/radar_parser.py`

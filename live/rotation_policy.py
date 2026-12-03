@@ -46,6 +46,7 @@ class RotationPolicy:
         self.num_medians: dict[str, float] = artifact["num_medians"]
         self.centroids: dict[str, list[float]] = artifact["area_centroids"]
         self.threshold = float(artifact["threshold"])
+        self.calibration = artifact.get("calibration")
         self.stage1 = artifact["stage1"]
         self.stage2 = artifact["stage2"]
 
@@ -103,19 +104,35 @@ class RotationPolicy:
         return encoded
 
     # -------------------------------------------------------------- inference
-    def predict_encoded(self, encoded: dict[str, float]) -> dict[str, Any]:
+    def predict_encoded(
+        self, encoded: dict[str, float], *, calibrate: bool = True
+    ) -> dict[str, Any]:
         values = [float(encoded[column]) for column in self.feature_order]
-        return self._predict_values(values)
+        return self._predict_values(values, calibrate=calibrate)
 
     def predict(self, features: dict[str, Any]) -> dict[str, Any]:
         return self._predict_values(self.encode(features))
 
-    def _predict_values(self, values: list[float]) -> dict[str, Any]:
+    def _calibrated(self, probability: float) -> float:
+        calibration = self.calibration
+        if not calibration or calibration.get("method") != "platt":
+            return probability
+        clipped = min(max(probability, 1e-6), 1.0 - 1e-6)
+        logit = math.log(clipped / (1.0 - clipped))
+        z = float(calibration["a"]) * logit + float(calibration["b"])
+        return 1.0 / (1.0 + math.exp(-z))
+
+    def _predict_values(
+        self, values: list[float], *, calibrate: bool = True
+    ) -> dict[str, Any]:
         stage1_proba = self._forest_proba(
             self.stage1["trees"], values, len(self.stage1["classes"])
         )
         rotate_index = self.stage1["classes"].index(1)
-        rotate_proba = stage1_proba[rotate_index]
+        rotate_proba_raw = stage1_proba[rotate_index]
+        rotate_proba = (
+            self._calibrated(rotate_proba_raw) if calibrate else rotate_proba_raw
+        )
 
         stage2_proba = self._forest_proba(
             self.stage2["trees"], values, len(self.stage2["classes"])
@@ -127,6 +144,7 @@ class RotationPolicy:
 
         return {
             "stage1_proba": rotate_proba,
+            "stage1_proba_raw": rotate_proba_raw,
             "rotate": rotate,
             "action": destination if rotate else "HOLD",
             "destination": destination if rotate else None,
@@ -377,6 +395,8 @@ class RotationAdvisor:
             "confidence": label,
             "confidence_value": confidence,
             "stage1_proba": prediction["stage1_proba"],
+            "stage1_proba_raw": prediction["stage1_proba_raw"],
+            "threshold": self.policy.threshold,
             "destination_proba": prediction["destination_proba"],
             "radar_available": True,
             "reason": reason,

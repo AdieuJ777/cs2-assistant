@@ -1,0 +1,508 @@
+{
+  "dataset_sha256": "43ccd460bf7ba2f632be7cdba904f6ca86d32a123487bce8d8bfb44599865011",
+  "split_sha256": "b41e88c68f6faadfd79da0f17b2f070ffe1e037759068b848178417d96e924f7",
+  "split": {
+    "train_matches": [
+      "vitality-vs-furia-m2-dust2",
+      "mouz-vs-spirit-m1-dust2",
+      "furia-vs-vitality-m3-dust2",
+      "vitality-vs-mouz-m3-dust2",
+      "falcons-vs-vitality-m3-dust2"
+    ],
+    "val_matches": [
+      "spirit-vs-falcons-m3-dust2",
+      "mouz-vs-vitality-m1-dust2"
+    ],
+    "test_matches": [
+      "spirit-vs-mouz-m1-dust2",
+      "vitality-vs-falcons-m2-dust2"
+    ]
+  },
+  "calibration": {
+    "platt": {
+      "method": "platt",
+      "a": 1.5945904496018244,
+      "b": -0.9680072892264915
+    },
+    "isotonic_x": [
+      0.03211036933214845,
+      0.033760400704783526,
+      0.034701909919534125,
+      0.15392467831659826,
+      0.15423087265106947,
+      0.17529268748868088,
+      0.17543832051624533,
+      0.18654336432487373,
+      0.1875176464521665,
+      0.2910149297238599,
+      0.2914684575512931,
+      0.2974128624251004,
+      0.2978747313750099,
+      0.4038106067628292,
+      0.40392315919918603,
+      0.440451138033599,
+      0.44080592550641434,
+      0.47236828697990507,
+      0.4727090764241571,
+      0.5046001968340618,
+      0.505407399788463,
+      0.5408171942149151,
+      0.5409048349785354,
+      0.5453590299949007,
+      0.5470013205922264,
+      0.5975971509808219,
+      0.5982423321530795,
+      0.6445571379952526,
+      0.6446181859503265,
+      0.6600994377875746,
+      0.6609469851253754,
+      0.7555047939467379,
+      0.7559532963832104,
+      0.759888175561587,
+      0.7610259350287482,
+      0.773933378756303,
+      0.7779703033007301,
+      0.8099546454919784,
+      0.810055859483697
+    ],
+    "isotonic_y": [
+      0.0,
+      0.0,
+      0.017857142857142856,
+      0.017857142857142856,
+      0.05,
+      0.05,
+      0.05263157894736842,
+      0.05263157894736842,
+      0.05714285714285714,
+      0.05714285714285714,
+      0.0625,
+      0.0625,
+      0.1056338028169014,
+      0.1056338028169014,
+      0.11290322580645161,
+      0.11290322580645161,
+      0.15217391304347827,
+      0.15217391304347827,
+      0.19047619047619047,
+      0.19047619047619047,
+      0.2727272727272727,
+      0.2727272727272727,
+      0.4,
+      0.4,
+      0.4339622641509434,
+      0.4339622641509434,
+      0.49019607843137253,
+      0.49019607843137253,
+      0.5862068965517241,
+      0.5862068965517241,
+      0.6438356164383562,
+      0.6438356164383562,
+      0.7142857142857143,
+      0.7142857142857143,
+      0.7272727272727273,
+      0.7272727272727273,
+      0.8333333333333334,
+      0.8333333333333334,
+      1.0
+    ],
+    "chosen_by_validation": "platt",
+    "parsimony_margin": 0.005,
+    "note": "Platt is preferred unless isotonic improves validation Brier by more than the margin; isotonic steps can skip the W3 abstain band."
+  },
+  "validation": {
+    "raw": {
+      "rows": 1040,
+      "rotations": 247,
+      "ap": 0.6042894821640172,
+      "auc": 0.8425034844361851,
+      "brier": 0.1587484545636593,
+      "log_loss": 0.4886851545486418,
+      "ece": 0.16202539655238005
+    },
+    "platt": {
+      "rows": 1040,
+      "rotations": 247,
+      "ap": 0.6042894821640172,
+      "auc": 0.8425034844361851,
+      "brier": 0.1262308486392529,
+      "log_loss": 0.4022150755328154,
+      "ece": 0.029443114163605698
+    },
+    "isotonic": {
+      "rows": 1040,
+      "rotations": 247,
+      "ap": 0.6044618545677881,
+      "auc": 0.8514736739997243,
+      "brier": 0.12167925334875969,
+      "log_loss": 0.38454258067295377,
+      "ece": 3.352019516656723e-17
+    }
+  },
+  "test": {
+    "raw": {
+      "rows": 665,
+      "rotations": 150,
+      "ap": 0.5615295827023363,
+      "auc": 0.8463818770226537,
+      "brier": 0.1623214650015281,
+      "log_loss": 0.49475637195901206,
+      "ece": 0.1850345151471873
+    },
+    "platt": {
+      "rows": 665,
+      "rotations": 150,
+      "ap": 0.5615295827023363,
+      "auc": 0.8463818770226537,
+      "brier": 0.1271363894114637,
+      "log_loss": 0.39011501967653106,
+      "ece": 0.038734803088512515
+    },
+    "isotonic": {
+      "rows": 665,
+      "rotations": 150,
+      "ap": 0.5398438969658645,
+      "auc": 0.8407378640776699,
+      "brier": 0.13074305225283694,
+      "log_loss": 0.3978115099692223,
+      "ece": 0.05029584761721835
+    },
+    "chosen": {
+      "rows": 665,
+      "rotations": 150,
+      "ap": 0.5615295827023363,
+      "auc": 0.8463818770226537,
+      "brier": 0.1271363894114637,
+      "log_loss": 0.39011501967653106,
+      "ece": 0.038734803088512515
+    },
+    "ci": {
+      "brier": [
+        0.11335372204636583,
+        0.14101289284399798
+      ],
+      "ece": [
+        0.02744181285544661,
+        0.07105514529931437
+      ]
+    }
+  },
+  "reliability_test": {
+    "raw": [
+      {
+        "lower": 0.0,
+        "upper": 0.1,
+        "count": 40,
+        "mean_probability": 0.0757,
+        "accuracy": 0.025
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 122,
+        "mean_probability": 0.1558,
+        "accuracy": 0.0082
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 102,
+        "mean_probability": 0.2484,
+        "accuracy": 0.0392
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 79,
+        "mean_probability": 0.3496,
+        "accuracy": 0.1266
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 71,
+        "mean_probability": 0.4508,
+        "accuracy": 0.1549
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 65,
+        "mean_probability": 0.5436,
+        "accuracy": 0.3231
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 109,
+        "mean_probability": 0.6553,
+        "accuracy": 0.4862
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 72,
+        "mean_probability": 0.7411,
+        "accuracy": 0.6111
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 5,
+        "mean_probability": 0.8136,
+        "accuracy": 1.0
+      },
+      {
+        "lower": 0.9,
+        "upper": 1.0,
+        "count": 0,
+        "mean_probability": null,
+        "accuracy": null
+      }
+    ],
+    "platt": [
+      {
+        "lower": 0.0,
+        "upper": 0.1,
+        "count": 276,
+        "mean_probability": 0.0394,
+        "accuracy": 0.0254
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 92,
+        "mean_probability": 0.145,
+        "accuracy": 0.1196
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 61,
+        "mean_probability": 0.2486,
+        "accuracy": 0.2787
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 40,
+        "mean_probability": 0.3365,
+        "accuracy": 0.225
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 52,
+        "mean_probability": 0.4535,
+        "accuracy": 0.4615
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 68,
+        "mean_probability": 0.5477,
+        "accuracy": 0.5
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 49,
+        "mean_probability": 0.645,
+        "accuracy": 0.6939
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 24,
+        "mean_probability": 0.7338,
+        "accuracy": 0.4583
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 3,
+        "mean_probability": 0.8086,
+        "accuracy": 1.0
+      },
+      {
+        "lower": 0.9,
+        "upper": 1.0,
+        "count": 0,
+        "mean_probability": null,
+        "accuracy": null
+      }
+    ],
+    "isotonic": [
+      {
+        "lower": 0.0,
+        "upper": 0.1,
+        "count": 263,
+        "mean_probability": 0.0412,
+        "accuracy": 0.0228
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 156,
+        "mean_probability": 0.127,
+        "accuracy": 0.1474
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 29,
+        "mean_probability": 0.2712,
+        "accuracy": 0.4138
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 0,
+        "mean_probability": null,
+        "accuracy": null
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 68,
+        "mean_probability": 0.4628,
+        "accuracy": 0.3676
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 20,
+        "mean_probability": 0.5862,
+        "accuracy": 0.45
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 101,
+        "mean_probability": 0.6438,
+        "accuracy": 0.604
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 17,
+        "mean_probability": 0.73,
+        "accuracy": 0.3529
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 8,
+        "mean_probability": 0.8333,
+        "accuracy": 0.625
+      },
+      {
+        "lower": 0.9,
+        "upper": 1.0,
+        "count": 3,
+        "mean_probability": 1.0,
+        "accuracy": 1.0
+      }
+    ]
+  },
+  "thresholds": {
+    "cost_model": {
+      "false_rotation": 1.0,
+      "missed_rotation": 2.0,
+      "note": "Assumption: missing a needed rotation costs twice a wasted rotation; sensitivity covers 1-3x."
+    },
+    "selected_on_validation": {
+      "1.0": 0.42999999999999994,
+      "1.5": 0.32999999999999996,
+      "2.0": 0.32999999999999996,
+      "2.5": 0.32999999999999996,
+      "3.0": 0.27999999999999997
+    },
+    "test_at_selected": [
+      {
+        "threshold": 0.43,
+        "cost_false_rotation": 1.0,
+        "cost_missed_rotation": 1.0,
+        "cost_per_decision": 0.1985,
+        "precision": 0.55,
+        "recall": 0.66,
+        "false_rotation": 0.157,
+        "missed_rotation": 0.34,
+        "tp": 99,
+        "fp": 81,
+        "fn": 51,
+        "tn": 434
+      },
+      {
+        "threshold": 0.33,
+        "cost_false_rotation": 1.0,
+        "cost_missed_rotation": 1.5,
+        "cost_per_decision": 0.2549,
+        "precision": 0.502,
+        "recall": 0.727,
+        "false_rotation": 0.21,
+        "missed_rotation": 0.273,
+        "tp": 109,
+        "fp": 108,
+        "fn": 41,
+        "tn": 407
+      },
+      {
+        "threshold": 0.33,
+        "cost_false_rotation": 1.0,
+        "cost_missed_rotation": 2.0,
+        "cost_per_decision": 0.2857,
+        "precision": 0.502,
+        "recall": 0.727,
+        "false_rotation": 0.21,
+        "missed_rotation": 0.273,
+        "tp": 109,
+        "fp": 108,
+        "fn": 41,
+        "tn": 407
+      },
+      {
+        "threshold": 0.33,
+        "cost_false_rotation": 1.0,
+        "cost_missed_rotation": 2.5,
+        "cost_per_decision": 0.3165,
+        "precision": 0.502,
+        "recall": 0.727,
+        "false_rotation": 0.21,
+        "missed_rotation": 0.273,
+        "tp": 109,
+        "fp": 108,
+        "fn": 41,
+        "tn": 407
+      },
+      {
+        "threshold": 0.28,
+        "cost_false_rotation": 1.0,
+        "cost_missed_rotation": 3.0,
+        "cost_per_decision": 0.3188,
+        "precision": 0.492,
+        "recall": 0.807,
+        "false_rotation": 0.243,
+        "missed_rotation": 0.193,
+        "tp": 121,
+        "fp": 125,
+        "fn": 29,
+        "tn": 390
+      }
+    ],
+    "fixed_0.6": {
+      "threshold": 0.6,
+      "cost_false_rotation": 1.0,
+      "cost_missed_rotation": 2.0,
+      "cost_per_decision": 0.3489,
+      "precision": 0.632,
+      "recall": 0.32,
+      "false_rotation": 0.054,
+      "missed_rotation": 0.68,
+      "tp": 48,
+      "fp": 28,
+      "fn": 102,
+      "tn": 487
+    }
+  }
+}

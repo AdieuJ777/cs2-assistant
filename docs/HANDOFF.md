@@ -5,7 +5,7 @@
 > 本文是"交接文档"，不是用户手册。用户手册见 `../README.md`、`../README.zh-CN.md`、`../live/README.md`；阶段总结见 `PROJECT_SUMMARY.md`、`PROJECT_SUMMARY_2.md`；实现规划见 `MIDROUND_AGENT_IMPLEMENTATION_PLAN.md`。
 
 最后更新：2026-12-03
-代码状态：`main` 分支，tag = `v0.4.0-alpha`（W0 冻结），190 项测试通过。
+代码状态：`main` 分支，tag = `v0.4.0-alpha`（W0 冻结），194 项测试通过。
 排期与验收标准见 [ROADMAP.md](ROADMAP.md)。
 
 ---
@@ -14,7 +14,7 @@
 
 **这是什么**：一个 CS2 个人对局决策助手（Dust2、CT 方、solo queue），从官方 GSI + 屏幕雷达中读取状态，输出「买/保」「转/守」「中期一句可执行指令」。
 
-**做到哪了**：买/保、转点、中期指令三条链路全部打通，有单屏置顶小窗和全局热键；190 项测试通过；但真实对局数据只有约 5 分钟、4 个回合，LLM 在游戏负载下 13 次调用全部超时。结论是 **可用的 alpha 原型，不是稳定 release**。
+**做到哪了**：买/保、转点、中期指令三条链路全部打通，有单屏置顶小窗和全局热键；194 项测试通过；但真实对局数据只有约 5 分钟、4 个回合，LLM 在游戏负载下 13 次调用全部超时。结论是 **可用的 alpha 原型，不是稳定 release**。
 
 **技术上最值得说的三件事**：
 
@@ -22,7 +22,7 @@
 2. **快反射 + 慢思考**：热键路径只读本地缓存（p95 < 1ms），LLM 在后台线程慢慢跑，失败 100% 回退模板。
 3. **不知道就不说**：没有雷达、定位失败、敌人不可见时，系统明确拒绝给转点建议，而不是猜。
 
-**下一步最重要的事**：W4 离线评估框架已完成（固定 5/2/2 match 切分、哈希校验、基线表、bootstrap CI），但当前仍是 3,792 条 / 9 场的 pilot 数据。按 ROADMAP 进入 W5 影子采集或 W6 概率校准；`.dem` 扩充（并行 D）是提高 W4/W7 统计说服力的前提。真实影子局验证每回合建议切换 ≤2、以及 W1.3 的 20 帧回归集，可在打局时并行补。
+**下一步最重要的事**：W6 校准与代价阈值已完成：Platt 把测试 ECE 从 0.185 降到 0.039；artifact v3 用 OOF Platt + 阈值 0.29 部署。按 ROADMAP 进入 W7 信念状态特征（需要 `.dem` 扩充，并行 D 未做），或先写 W8 报告框架。W5 影子采集与 W1.3 的 20 帧回归集需要真实对局，当前无法进行。
 
 ---
 
@@ -64,7 +64,7 @@ cs2-assistant/
 │   ├── analyze_shadow.py   # shadow 日志评估
 │   ├── midround/           # ★ 中期指令 Agent（M1–M4）
 │   ├── models/             # 模型与标定 JSON
-│   └── tests/              # 190 项单测
+│   └── tests/              # 194 项单测
 └── requirements*.txt
 ```
 
@@ -335,7 +335,7 @@ cd cs2-assistant
 python -m unittest discover -s live/tests -t .
 ```
 
-当前 **190 项通过**（约 4.5 秒）。
+当前 **194 项通过**（约 4.5 秒）。
 
 - 雷达解析与截图集成测试需要 `pillow numpy scipy`，缺失时自动 skip；
 - LLM 测试使用 fake backend，不需要 Ollama；
@@ -441,7 +441,7 @@ live/models/              必须完整：rotation_policy.json、area_grid.json�
 - [ ] 安装 Ollama 并 `ollama pull qwen2.5:1.5b`（或想要的模型）
 - [ ] 找到 CS2 安装目录，把 `live/gsi_config/gamestate_integration_cs2assistant.cfg` 复制到 `game/csgo/cfg/`
 - [ ] 修改 cfg 中的 token（默认 `change-me`），**重启 CS2**
-- [ ] 运行测试：`python -m unittest discover -s live/tests -t .` → 应 190 项通过
+- [ ] 运行测试：`python -m unittest discover -s live/tests -t .` → 应 194 项通过
 - [ ] 启动服务端，浏览器打开 `http://127.0.0.1:3000`，确认页面正常
 - [ ] 启动雷达采集，确认打印的 config 与屏幕分辨率匹配
 - [ ] 进一张 Dust2 CT 对局，确认 `/state` 返回 `connected: true`
@@ -518,7 +518,7 @@ uv run --with numpy --with pandas --with pyarrow \
 5. **端到端真实可用**
    - 四个进程 + 置顶小窗 + 全局热键
    - 真实对局验证过买/保字段和页面
-   - 190 项测试，纯标准库服务端
+   - 194 项测试，纯标准库服务端
 
 ### 10.3 可以展示的数字
 
@@ -526,7 +526,7 @@ uv run --with numpy --with pandas --with pyarrow \
 - RF Top-1 82% / Top-2 93%；两阶段 Stage-2 92.1%
 - 事件驱动敌人信息 Stage-1 AP 0.478 → 0.547
 - 转点建议 spot 事件精确率 0.60
-- 热键 p95 < 1ms；190 tests
+- 热键 p95 < 1ms；194 tests
 
 ### 10.4 诚实的局限（面试/答辩时主动说）
 
@@ -538,7 +538,7 @@ uv run --with numpy --with pandas --with pyarrow \
 
 ### 10.5 简历条目草稿
 
-> **CS2 实时决策助手（个人项目）** — 从 TAGNet 论文出发，构建 Dust2 CT 的实时决策系统。通过三组对照实验证明 LLM 不适合数值推断（35% vs 树模型 74%），据此设计"内核推断 + LLM 受限选择"的分层架构；实现 GSI + 屏幕雷达感知、两阶段随机森林（Stage-2 92.1%）、纯 Python 推理、模板/LLM 双路计划缓存（热键 p95 < 1ms）与结果回填评估；190 项测试，全程只读不注入。
+> **CS2 实时决策助手（个人项目）** — 从 TAGNet 论文出发，构建 Dust2 CT 的实时决策系统。通过三组对照实验证明 LLM 不适合数值推断（35% vs 树模型 74%），据此设计"内核推断 + LLM 受限选择"的分层架构；实现 GSI + 屏幕雷达感知、两阶段随机森林（Stage-2 92.1%）、纯 Python 推理、模板/LLM 双路计划缓存（热键 p95 < 1ms）与结果回填评估；194 项测试，全程只读不注入。
 
 ---
 
@@ -580,7 +580,7 @@ uv run --with numpy --with pandas --with pyarrow \
 
 ## 12. 给接手者的提醒
 
-1. **先跑测试**，再跑系统。190 项测试是判断"代码有没有被环境破坏"的最快方式。
+1. **先跑测试**，再跑系统。194 项测试是判断"代码有没有被环境破坏"的最快方式。
 2. **先看 `live/README.md`**，它比根 README 更贴近当前实现。
 3. **不要为了"更聪明"直接放开 LLM**。项目的核心价值在于"受限 + 可审计 + 可回退"，放开会丢掉全部实验结论。
 4. **改统计口径前先看 `analyze_shadow.py` 的过滤条件**。采纳率的分母是"有目标且位置可测"的样本，这一点很容易改错。

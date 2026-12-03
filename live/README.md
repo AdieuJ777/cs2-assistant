@@ -59,12 +59,16 @@ The model is exported to `live/models/rotation_policy.json` and evaluated by a
 pure-standard-library implementation (`live/rotation_policy.py`), so the live
 server does not need scikit-learn.
 
-The artifact is version 2: the original 40 features plus
-`team_health_missing`, `enemy_alive_missing` and `ct_alive_missing`. Missing
-numeric values are imputed with training medians; the indicators tell the
-forest which values were imputed. The complete-vs-live-missing evaluation is in
-`results/enemy_visibility/missing_ablation_5s.json` (stage-1 AP 0.563 complete,
-0.561 live-missing; the three fields contribute little on this dataset).
+The artifact is version 3. It keeps the original 40 features plus
+`team_health_missing`, `enemy_alive_missing` and `ct_alive_missing`; missing
+numeric values are imputed with training medians and the indicators record the
+imputation. Stage-1 probabilities are passed through out-of-fold Platt
+calibration (`calibration` in the artifact) before the cost-optimal threshold
+(0.29); the raw forest probability remains available as `stage1_proba_raw`.
+The complete-vs-live-missing evaluation is in
+`results/enemy_visibility/missing_ablation_5s.json`; the W6 calibration report
+and reliability plot are in `results/enemy_visibility/calibration_5s.{json,md}`
+and `reliability_5s.png`.
 
 **It refuses to guess without radar.** GSI alone does not expose teammates or
 enemy positions, so the rotation card stays at `NO_RADAR` until a local
@@ -80,8 +84,10 @@ default before showing a call:
 - **spot-only** (`--spot-only`, default; disable with `--no-spot-only`): a call
   is produced only on a new enemy spot. A spot-triggered call stays visible for
   `--advice-ttl` seconds (default 5).
-- **abstain band** (`--abstain-low 0.45 --abstain-high 0.65`): probabilities in
-  the band show `MONITORING` (观察中) instead of a coin-flip call.
+- **abstain band**: by default one-sided `[threshold-0.10, threshold]`, so
+  borderline holds show `MONITORING` (观察中) without suppressing calls above
+  the cost-optimal threshold; `--abstain-low/--abstain-high` set an explicit
+  band.
 - **hysteresis** (`--hysteresis 2`): a different action must repeat on that many
   spot events before the displayed call switches.
 
@@ -489,7 +495,7 @@ python -m unittest discover -s live/tests -t .
 
 The tests use synthetic GSI payloads; they do not require CS2. The rotation
 tests also check that the stdlib tree traversal matches scikit-learn exactly
-(`test_tree_traversal_matches_sklearn`). Current suite: 190 tests, including
+(`test_tree_traversal_matches_sklearn`). Current suite: 194 tests, including
 the mid-round state card, route graph, candidates, plan cache, agent, validator,
 LLM planner/backends and HTTP routes; the radar parser tests and the screenshot
 integration test need Pillow/numpy/scipy and skip in the stdlib-only run. LLM

@@ -8,6 +8,16 @@ number follows PEP 440.
 
 ### Added
 
+- W6 calibration and cost threshold. `run_calibration.py` evaluates raw, Platt
+  and isotonic probabilities on the fixed split; Platt is selected (test ECE
+  0.185 -> 0.039, Brier 0.162 -> 0.127). A cost model (false rotation 1,
+  missed rotation 2) selects a validation threshold and reports a 1-3x
+  sensitivity table, reliability plot and threshold-cost plot.
+- Artifact version 3 stores out-of-fold Platt calibration (a, b) and the
+  cost-optimal threshold 0.29; `RotationPolicy` calibrates stage-1 before the
+  decision and keeps `stage1_proba_raw`. The W3 abstain band defaults to the
+  one-sided `[threshold-0.10, threshold]` so it cannot raise the optimised call
+  cutoff.
 - W4 reproducible baseline framework: `make_splits.py` creates a fixed
   match-level 5/2/2 split with dataset and split SHA-256 hashes;
   `run_baselines.py` trains majority-HOLD, single-stage RF, two-stage RF and
@@ -70,7 +80,7 @@ number follows PEP 440.
   `enemy_alive_count` is `null` unless a separate source (HUD) supplies it and
   teammate health is `null`. The state card marks health as missing unless
   `team_health_measured` is true.
-- 190 tests pass (33 new).
+- 194 tests pass (37 new).
 
 ## [0.4.0-alpha] - 2026-12-03
 
