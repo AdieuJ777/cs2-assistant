@@ -49,7 +49,7 @@ class LLMError(RuntimeError):
 @dataclass
 class LLMConfig:
     backend: str = "ollama"
-    model: str = "qwen3:8b"
+    model: str = "qwen2.5:1.5b"
     base_url: str = DEFAULT_OLLAMA_URL
     api_key: str = ""
     timeout_s: float = 5.0
@@ -223,7 +223,7 @@ def available_backends() -> list[dict[str, Any]]:
             "id": "ollama",
             "label": "Ollama（本地）",
             "default_url": DEFAULT_OLLAMA_URL,
-            "description": "本地 Ollama /api/chat，默认 qwen3:8b。",
+            "description": "本地 Ollama /api/chat，默认 qwen2.5:1.5b。",
         },
         {
             "id": "openai",

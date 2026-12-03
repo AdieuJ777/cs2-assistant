@@ -7,6 +7,7 @@
 | 你的目的 | 读这个 |
 |---|---|
 | 刚接手项目 / 换电脑 / 换 Agent | [HANDOFF.md](HANDOFF.md) |
+| 想知道接下来按什么顺序做、多久、怎样算做完 | [ROADMAP.md](ROADMAP.md) |
 | 了解项目做了什么、到哪一步 | [PROJECT_SUMMARY_2.md](PROJECT_SUMMARY_2.md) |
 | 看早期实验和结论数字 | [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) |
 | 理解中期指令 Agent 的设计 | [MIDROUND_AGENT_DESIGN.md](MIDROUND_AGENT_DESIGN.md) |
@@ -17,6 +18,7 @@
 | 文件 | 内容 | 状态 |
 |---|---|---|
 | [HANDOFF.md](HANDOFF.md) | 迁移/交接上下文：背景、7 条关键决策、代码地图、数据契约、运行方式、实测结果、已知坑、迁移 checklist、作品集叙事 | 最新，2026-12-03 |
+| [ROADMAP.md](ROADMAP.md) | 工期规划：W0–W8 阶段拆解、依赖、验收口径、裁剪线、发布门槛、作品集映射、风险登记 | 最新，2026-12-03 |
 | [PROJECT_SUMMARY_2.md](PROJECT_SUMMARY_2.md) | 功能演进与当前状态：买/保、雷达感知、转点、中期指令、LLM 接入、ticker | 2026-11-05 |
 | [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) | 早期阶段与实验结论：经济推断、动作选择、解释层、事件驱动数据集 | 2026-10-22 |
 | [MIDROUND_AGENT_DESIGN.md](MIDROUND_AGENT_DESIGN.md) | 中期 Agent 设计：状态卡、地图拓扑、候选、LLM 选择、缓存、日志 | 设计记录 |

@@ -196,7 +196,7 @@ Ollama is the default; any OpenAI-compatible endpoint can be used instead:
 ```bash
 # local Ollama (default)
 python live/gsi_server.py --token my-secret \
-  --llm-backend ollama --llm-model qwen3:8b
+  --llm-backend ollama --llm-model qwen2.5:1.5b
 
 # LM Studio / vLLM / llama.cpp / OpenAI-compatible
 python live/gsi_server.py --token my-secret \
@@ -350,8 +350,8 @@ events.
 ## Setup
 
 1. Find the CS2 cfg directory. It is usually one of:
-   - `C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\cs2\cfg\`
-   - `<your Steam library>\steamapps\common\Counter-Strike Global Offensive\game\cs2\cfg\`
+   - `C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\`
+   - `<your Steam library>\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\`
 2. Copy `live/gsi_config/gamestate_integration_cs2assistant.cfg` there.
 3. Change the token in the installed cfg and the server command, e.g.
    `my-secret`. If you also run `radar_capture.py` or the hotkey/ticker, pass

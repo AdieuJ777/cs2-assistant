@@ -5,7 +5,8 @@
 > 本文是"交接文档"，不是用户手册。用户手册见 `../README.md`、`../README.zh-CN.md`、`../live/README.md`；阶段总结见 `PROJECT_SUMMARY.md`、`PROJECT_SUMMARY_2.md`；实现规划见 `MIDROUND_AGENT_IMPLEMENTATION_PLAN.md`。
 
 最后更新：2026-12-03
-代码状态：`main` 分支，HEAD = `5e6c875 已把说明文档与当前实现对齐`，工作区干净，无 tag。
+代码状态：`main` 分支，tag = `v0.4.0-alpha`（W0 冻结），157 项测试通过。
+排期与验收标准见 [ROADMAP.md](ROADMAP.md)。
 
 ---
 
@@ -21,7 +22,7 @@
 2. **快反射 + 慢思考**：热键路径只读本地缓存（p95 < 1ms），LLM 在后台线程慢慢跑，失败 100% 回退模板。
 3. **不知道就不说**：没有雷达、定位失败、敌人不可见时，系统明确拒绝给转点建议，而不是猜。
 
-**下一步最重要的事**：跑 M5 —— 1 局验证局 + 5 局正式记录，确认 LLM 成功率 > 80%、雷达稳定，再做正式 release。
+**下一步最重要的事**：按 [ROADMAP.md](ROADMAP.md) 从 W1.1 开始——先给雷达定位失败做埋点和分桶，再修感知；不要直接跑 M5。
 
 ---
 
@@ -402,12 +403,12 @@ test_midround_server / test_analyze_shadow / test_ticker / test_hotkey
 
 ### 发布前已知的工程债
 
-- `live/shadow_log.jsonl` 与 `shadow_log_2026-10-23_old.jsonl` **被 git 跟踪**，含个人对局数据；正式发布前应移出仓库并加 `.gitignore`。
-- 没有版本号、CHANGELOG、tag、CI。
-- 默认模型写死 `qwen3:8b`，但当前机器可能只有 `qwen2.5:1.5b`。
-- `live/README.md` 的 GSI 路径写的是 `game/cs2/cfg`，与实际 `game/csgo/cfg` 不符。
+- 没有 CI；`.github/workflows/tests.yml` 只跑标准库测试，雷达解析测试在 CI 中始终被跳过。
 - 需要手动开 4 个终端；token/模型需多处一致。
 - Tkinter 小窗没有自动化 UI 测试。
+- 雷达定位失败约 45%，且失败帧不上报；W1.1 埋点尚未实现。
+- 队友血量按缺失处理，`team_health_missing` 指示特征尚未实现（W2）。
+- 已完成（2026-12-03 W0）：影子日志移出版本控制、新增 CHANGELOG/版本号、打 tag `v0.4.0-alpha`、默认模型改为 `qwen2.5:1.5b`、GSI 路径更正为 `game/csgo/cfg`。
 
 ---
 

@@ -120,7 +120,7 @@ PAGE = """<!doctype html>
       <span class="muted" id="llmstatus">未启用</span>
     </div>
     <div class="row"><span class="label">后端</span><select id="llmbackend" class="input"></select></div>
-    <div class="row"><span class="label">模型</span><input id="llmmodel" class="input" placeholder="qwen3:8b"></div>
+    <div class="row"><span class="label">模型</span><input id="llmmodel" class="input" placeholder="qwen2.5:1.5b"></div>
     <div class="row"><span class="label">接口地址</span><input id="llmurl" class="input" placeholder="http://127.0.0.1:11434"></div>
     <div class="row"><span class="label">API Key</span><input id="llmkey" class="input" type="password" placeholder="可选，仅本次运行生效"></div>
     <div class="row"><span class="label">超时（秒）</span><input id="llmtimeout" class="input" type="number" min="1" max="60" step="1" placeholder="5"></div>
@@ -1269,7 +1269,7 @@ def main() -> None:
         help="LLM backend for mid-round selection; 'openai' means any "
         "OpenAI-compatible /v1/chat/completions endpoint.",
     )
-    parser.add_argument("--llm-model", default="qwen3:8b")
+    parser.add_argument("--llm-model", default="qwen2.5:1.5b")
     parser.add_argument(
         "--llm-url",
         default=None,

@@ -15,7 +15,7 @@ outcome logging.
 ## Quick start
 
 ```powershell
-# 1. one-time: copy the GSI config into CS2's game/cs2/cfg/ and restart CS2
+# 1. one-time: copy the GSI config into CS2's game/csgo/cfg/ and restart CS2
 #    (token defaults to "change-me")
 
 # 2. terminal 1: server + web page
@@ -290,6 +290,11 @@ a place in the product.
 
 ## Next steps
 
+> The execution order is now maintained in
+> [docs/ROADMAP.md](docs/ROADMAP.md) (W0–W8). The list below is the earlier
+> product-oriented backlog; items that overlap with the roadmap are not the
+> current schedule.
+
 1. **Collect a clean shadow session.** Play 3-5 live rounds with the current
    build, then review `live/shadow_log.jsonl` with `analyze_shadow.py`. The
    first session showed a strong HOLD bias; the `seconds_since_freeze` input
@@ -329,7 +334,7 @@ models, because their inputs (team economy, teammate positions) are not
 available from GSI alone.
 
 Copy `live/gsi_config/gamestate_integration_cs2assistant.cfg` into the CS2
-`game/cs2/cfg/` directory, keep the token consistent, and restart CS2. The page
+`game/csgo/cfg/` directory, keep the token consistent, and restart CS2. The page
 shows a buy recommendation, a shopping list, the enemy-economy prior (low
 confidence), and warnings. The UI is in Chinese; backend logs and shadow data
 stay in English.

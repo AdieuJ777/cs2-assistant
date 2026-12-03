@@ -60,6 +60,8 @@ live/gsi_config/*.local.cfg
 # Runtime artifacts
 # ---------------------------------------------------------------------------
 *.log
+# Personal match/shadow logs; keep a sanitized fixture in tests instead.
+live/shadow_log*.jsonl
 
 # ---------------------------------------------------------------------------
 # Generated benchmark data and results

@@ -34,10 +34,10 @@
 
 ### 1. 安装 GSI 配置（一次性）
 
-把仓库里的配置复制到 CS2 的 `game/cs2/cfg/`：
+把仓库里的配置复制到 CS2 的 `game/csgo/cfg/`：
 
 ```powershell
-copy "C:\Users\22896\Desktop\TAGNet-CS2-main\cs2-assistant\live\gsi_config\gamestate_integration_cs2assistant.cfg" "C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\cs2\cfg\"
+copy "C:\Users\22896\Desktop\TAGNet-CS2-main\cs2-assistant\live\gsi_config\gamestate_integration_cs2assistant.cfg" "C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\"
 ```
 
 配置里的 token 默认是 `change-me`。改完配置后**完全重启 CS2**。
