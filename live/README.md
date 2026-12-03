@@ -489,7 +489,7 @@ python -m unittest discover -s live/tests -t .
 
 The tests use synthetic GSI payloads; they do not require CS2. The rotation
 tests also check that the stdlib tree traversal matches scikit-learn exactly
-(`test_tree_traversal_matches_sklearn`). Current suite: 185 tests, including
+(`test_tree_traversal_matches_sklearn`). Current suite: 190 tests, including
 the mid-round state card, route graph, candidates, plan cache, agent, validator,
 LLM planner/backends and HTTP routes; the radar parser tests and the screenshot
 integration test need Pillow/numpy/scipy and skip in the stdlib-only run. LLM

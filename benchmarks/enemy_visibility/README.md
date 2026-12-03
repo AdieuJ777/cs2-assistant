@@ -216,6 +216,33 @@ Outputs:
 - `live/models/rotation_policy.json` (deployment artifact)
 - `results/enemy_visibility/summary.md`
 
+## W4: fixed-split baseline table
+
+`make_splits.py` writes a deterministic match-level 5/2/2 split (matches ranked
+by `sha256("42:<match_id>")`) with the dataset and split SHA-256 hashes.
+`run_baselines.py` verifies those hashes and evaluates the baselines on the
+fixed test set, with 1,000 row-bootstrap resamples per metric:
+
+```bash
+.venv/Scripts/python.exe benchmarks/enemy_visibility/make_splits.py
+.venv/Scripts/python.exe benchmarks/enemy_visibility/run_baselines.py
+```
+
+Outputs: `results/enemy_visibility/baselines_5s.json` and `baselines_5s.md`.
+
+Current pilot results (3,792 rows / 9 matches; test = 2 matches / 665 rows /
+150 rotations):
+
+| Model | AP | AUC | Brier | ECE | Rot P | Rot R | Top-1 | Top-2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| majority HOLD | 0.226 | 0.500 | 0.226 | 0.226 | 0.000 | 0.000 | 0.000 | 0.000 |
+| single-stage RF | 0.508 | 0.841 | 0.269 | 0.369 | 0.405 | 0.920 | 0.840 | 0.973 |
+| two-stage RF | 0.564 | 0.848 | 0.161 | 0.184 | 0.551 | 0.680 | 0.840 | 0.980 |
+| two-stage, missing-aware (live) | 0.565 | 0.845 | 0.161 | 0.181 | 0.544 | 0.660 | 0.833 | 0.973 |
+
+The test split has only two matches; row-bootstrap CIs are reported but ignore
+match clustering. Re-run both scripts after the `.dem` expansion (parallel D).
+
 ## Next
 
 - The radar/HUD perception module is now implemented in `live/radar_parser.py`

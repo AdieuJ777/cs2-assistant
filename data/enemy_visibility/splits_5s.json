@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "dataset": "C:\\Users\\22896\\Desktop\\TAGNet-CS2-main\\cs2-assistant\\data\\enemy_visibility\\event_decisions_5s.parquet",
+  "dataset_sha256": "43ccd460bf7ba2f632be7cdba904f6ca86d32a123487bce8d8bfb44599865011",
+  "rows": 3792,
+  "matches": 9,
+  "seed": 42,
+  "train": [
+    "vitality-vs-furia-m2-dust2",
+    "mouz-vs-spirit-m1-dust2",
+    "furia-vs-vitality-m3-dust2",
+    "vitality-vs-mouz-m3-dust2",
+    "falcons-vs-vitality-m3-dust2"
+  ],
+  "val": [
+    "spirit-vs-falcons-m3-dust2",
+    "mouz-vs-vitality-m1-dust2"
+  ],
+  "test": [
+    "spirit-vs-mouz-m1-dust2",
+    "vitality-vs-falcons-m2-dust2"
+  ],
+  "rows_by_split": {
+    "train": 2087,
+    "val": 1040,
+    "test": 665
+  },
+  "rotations_by_split": {
+    "train": 461,
+    "val": 247,
+    "test": 150
+  },
+  "note": "Match-level split; matches ranked by sha256('seed:match_id'). Validation is reserved for threshold/calibration work.",
+  "split_sha256": "b41e88c68f6faadfd79da0f17b2f070ffe1e037759068b848178417d96e924f7"
+}

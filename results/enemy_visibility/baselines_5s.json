@@ -1,0 +1,320 @@
+{
+  "dataset": "C:\\Users\\22896\\Desktop\\TAGNet-CS2-main\\cs2-assistant\\data\\enemy_visibility\\event_decisions_5s.parquet",
+  "dataset_sha256": "43ccd460bf7ba2f632be7cdba904f6ca86d32a123487bce8d8bfb44599865011",
+  "split_sha256": "b41e88c68f6faadfd79da0f17b2f070ffe1e037759068b848178417d96e924f7",
+  "rows": 3792,
+  "matches": 9,
+  "split": {
+    "train_matches": [
+      "vitality-vs-furia-m2-dust2",
+      "mouz-vs-spirit-m1-dust2",
+      "furia-vs-vitality-m3-dust2",
+      "vitality-vs-mouz-m3-dust2",
+      "falcons-vs-vitality-m3-dust2"
+    ],
+    "val_matches": [
+      "spirit-vs-falcons-m3-dust2",
+      "mouz-vs-vitality-m1-dust2"
+    ],
+    "test_matches": [
+      "spirit-vs-mouz-m1-dust2",
+      "vitality-vs-falcons-m2-dust2"
+    ],
+    "train_rows": 2087,
+    "test_rows": 665,
+    "test_rotations": 150
+  },
+  "threshold": 0.6,
+  "bootstrap": {
+    "n_boot": 1000,
+    "method": "row resampling; percentile 95% CI",
+    "note": "The test split has two matches; match-clustered intervals are not identifiable. Treat row CIs as optimistic about sampling independence."
+  },
+  "models": {
+    "majority_hold": {
+      "metrics": {
+        "stage1_ap": 0.22556390977443608,
+        "stage1_auc": 0.5,
+        "stage1_brier": 0.22556390977443608,
+        "stage1_ece": 0.22556390977443608,
+        "rotation_precision": 0.0,
+        "rotation_recall": 0.0,
+        "false_rotation": 0.0,
+        "missed_rotation": 1.0,
+        "stage2_top1": 0.0,
+        "stage2_top2": 0.0
+      },
+      "ci": {
+        "stage1_ap": [
+          0.19548872180451127,
+          0.2586466165413534
+        ],
+        "stage1_auc": [
+          0.5,
+          0.5
+        ],
+        "stage1_brier": [
+          0.19548872180451127,
+          0.2586466165413534
+        ],
+        "stage1_ece": [
+          0.19548872180451127,
+          0.2586466165413534
+        ],
+        "rotation_precision": [
+          0.0,
+          0.0
+        ],
+        "rotation_recall": [
+          0.0,
+          0.0
+        ],
+        "false_rotation": [
+          0.0,
+          0.0
+        ],
+        "missed_rotation": [
+          1.0,
+          1.0
+        ],
+        "stage2_top1": [
+          0.0,
+          0.0
+        ],
+        "stage2_top2": [
+          0.0,
+          0.0
+        ]
+      },
+      "test_rotations": 150
+    },
+    "single_stage_rf": {
+      "metrics": {
+        "stage1_ap": 0.5075131773744012,
+        "stage1_auc": 0.8409708737864078,
+        "stage1_brier": 0.26914319000606995,
+        "stage1_ece": 0.3693074144169187,
+        "rotation_precision": 0.4046920821114369,
+        "rotation_recall": 0.92,
+        "false_rotation": 0.3941747572815534,
+        "missed_rotation": 0.08,
+        "stage2_top1": 0.84,
+        "stage2_top2": 0.9733333333333334
+      },
+      "ci": {
+        "stage1_ap": [
+          0.43536202571606925,
+          0.597085501586053
+        ],
+        "stage1_auc": [
+          0.8084722484043844,
+          0.8731951883692017
+        ],
+        "stage1_brier": [
+          0.2503793487167651,
+          0.2891743102160591
+        ],
+        "stage1_ece": [
+          0.341480588651712,
+          0.3958215984312881
+        ],
+        "rotation_precision": [
+          0.35358758811202134,
+          0.45742651611191365
+        ],
+        "rotation_recall": [
+          0.8758609420779806,
+          0.960790679908327
+        ],
+        "false_rotation": [
+          0.35202739078103906,
+          0.439315917320798
+        ],
+        "missed_rotation": [
+          0.039209320091673036,
+          0.12413905792201937
+        ],
+        "stage2_top1": [
+          0.7798333333333334,
+          0.8933333333333333
+        ],
+        "stage2_top2": [
+          0.9466666666666667,
+          0.9933333333333333
+        ]
+      },
+      "test_rotations": 150
+    },
+    "two_stage_rf": {
+      "metrics": {
+        "stage1_ap": 0.56365578371418,
+        "stage1_auc": 0.8478187702265372,
+        "stage1_brier": 0.16136786652406465,
+        "stage1_ece": 0.18350132408148545,
+        "rotation_precision": 0.5513513513513514,
+        "rotation_recall": 0.68,
+        "false_rotation": 0.16116504854368932,
+        "missed_rotation": 0.32,
+        "stage2_top1": 0.84,
+        "stage2_top2": 0.98
+      },
+      "ci": {
+        "stage1_ap": [
+          0.4817596515743154,
+          0.6474720003535102
+        ],
+        "stage1_auc": [
+          0.8143936109071301,
+          0.8789433917997574
+        ],
+        "stage1_brier": [
+          0.14984950879102604,
+          0.17430774528779525
+        ],
+        "stage1_ece": [
+          0.15755024334699938,
+          0.20934621240801657
+        ],
+        "rotation_precision": [
+          0.478526782769312,
+          0.6228594847775176
+        ],
+        "rotation_recall": [
+          0.6037555811608815,
+          0.7538492063492064
+        ],
+        "false_rotation": [
+          0.1281988188976378,
+          0.19216959843638948
+        ],
+        "missed_rotation": [
+          0.24615079365079368,
+          0.39624441883911854
+        ],
+        "stage2_top1": [
+          0.7798333333333334,
+          0.8933333333333333
+        ],
+        "stage2_top2": [
+          0.9533333333333334,
+          1.0
+        ]
+      },
+      "test_rotations": 150
+    },
+    "two_stage_rf_missing_live": {
+      "metrics": {
+        "stage1_ap": 0.5647955560207498,
+        "stage1_auc": 0.8445825242718447,
+        "stage1_brier": 0.16148740238172457,
+        "stage1_ece": 0.1809536091406626,
+        "rotation_precision": 0.5439560439560439,
+        "rotation_recall": 0.66,
+        "false_rotation": 0.16116504854368932,
+        "missed_rotation": 0.34,
+        "stage2_top1": 0.8333333333333334,
+        "stage2_top2": 0.9733333333333334
+      },
+      "ci": {
+        "stage1_ap": [
+          0.4845728064316086,
+          0.6445868035663728
+        ],
+        "stage1_auc": [
+          0.8113126420087348,
+          0.8759791801454347
+        ],
+        "stage1_brier": [
+          0.1499561707540797,
+          0.17405921073992947
+        ],
+        "stage1_ece": [
+          0.15456047707452597,
+          0.2072060814912523
+        ],
+        "rotation_precision": [
+          0.47058028616852143,
+          0.6149637023593466
+        ],
+        "rotation_recall": [
+          0.5805848145709898,
+          0.732035349351008
+        ],
+        "false_rotation": [
+          0.12927624367861273,
+          0.19260927301284125
+        ],
+        "missed_rotation": [
+          0.267964650648992,
+          0.4194151854290103
+        ],
+        "stage2_top1": [
+          0.7666666666666667,
+          0.8933333333333333
+        ],
+        "stage2_top2": [
+          0.9466666666666667,
+          0.9933333333333333
+        ]
+      },
+      "test_rotations": 150
+    },
+    "two_stage_rf_missing_complete": {
+      "metrics": {
+        "stage1_ap": 0.5615295827023363,
+        "stage1_auc": 0.8463818770226537,
+        "stage1_brier": 0.1623214650015281,
+        "stage1_ece": 0.18503451514718738,
+        "rotation_precision": 0.5483870967741935,
+        "rotation_recall": 0.68,
+        "false_rotation": 0.16310679611650486,
+        "missed_rotation": 0.32,
+        "stage2_top1": 0.8266666666666667,
+        "stage2_top2": 0.9733333333333334
+      },
+      "ci": {
+        "stage1_ap": [
+          0.48117653148519074,
+          0.6455776065858259
+        ],
+        "stage1_auc": [
+          0.8133422670350989,
+          0.8782224735152252
+        ],
+        "stage1_brier": [
+          0.15100964297788586,
+          0.17506856715788924
+        ],
+        "stage1_ece": [
+          0.15898110410298366,
+          0.21149782681497048
+        ],
+        "rotation_precision": [
+          0.47725951374207193,
+          0.6185108725571153
+        ],
+        "rotation_recall": [
+          0.6037735849056604,
+          0.7535323049407556
+        ],
+        "false_rotation": [
+          0.1311662849982717,
+          0.19483228581268294
+        ],
+        "missed_rotation": [
+          0.24646769505924435,
+          0.39622641509433965
+        ],
+        "stage2_top1": [
+          0.76,
+          0.88
+        ],
+        "stage2_top2": [
+          0.9466666666666667,
+          0.9933333333333333
+        ]
+      },
+      "test_rotations": 150
+    }
+  }
+}

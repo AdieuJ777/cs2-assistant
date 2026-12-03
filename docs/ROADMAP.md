@@ -4,7 +4,7 @@
 >
 > 与 [HANDOFF.md](HANDOFF.md) 的分工：HANDOFF 讲"是什么、为什么这么设计、怎么迁移"；本文只讲"研究问题、排期、依赖、验收、裁剪线"。
 >
-> 最后更新：2026-12-03　基线：`v0.4.0-alpha`（W0）　测试：185 项通过
+> 最后更新：2026-12-03　基线：`v0.4.0-alpha`（W0）　测试：190 项通过
 
 ---
 
@@ -214,7 +214,7 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 - [x] 影子日志新增 `decision_reason`（spot / no_spot / abstain / hold）
 - [x] 新增单测覆盖三个门限
 
-**状态（2026-12-03）**：门限逻辑已实现（`live/decision_gate.py`），默认 `--spot-only`，可 `--no-spot-only` 关闭；`--abstain-low/--abstain-high`、`--hysteresis`、`--advice-ttl` 可配。线上 `newly_visible_count` 以 2 秒冷却近似训练侧的 spot cooldown；滞回只统计 spot 帧，避免 10 Hz 刷新把切换时间压到 200 ms。`decision_reason` 取值：`spot / hold / model / no_spot / spot_hold / abstain / hysteresis / invalid_input`。非调用帧以 `record_type: rotation_gate` 低速率记录（每原因每 10 秒最多一条），`analyze_shadow.py` 新增 gate 原因分布和“每回合建议切换次数”。12 项门限单测，总测试 185。
+**状态（2026-12-03）**：门限逻辑已实现（`live/decision_gate.py`），默认 `--spot-only`，可 `--no-spot-only` 关闭；`--abstain-low/--abstain-high`、`--hysteresis`、`--advice-ttl` 可配。线上 `newly_visible_count` 以 2 秒冷却近似训练侧的 spot cooldown；滞回只统计 spot 帧，避免 10 Hz 刷新把切换时间压到 200 ms。`decision_reason` 取值：`spot / hold / model / no_spot / spot_hold / abstain / hysteresis / invalid_input`。非调用帧以 `record_type: rotation_gate` 低速率记录（每原因每 10 秒最多一条），`analyze_shadow.py` 新增 gate 原因分布和“每回合建议切换次数”。12 项门限单测，总测试 190。
 
 旧影子日志（W3 之前）的每回合建议切换：max 9、mean 4.4；W3 后的目标 ≤2，需新一轮影子局验证——因此最后一项仍未勾选。
 
@@ -234,9 +234,28 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 
 **完成定义**：
 
-- [ ] `results/` 下有一张可复现的基线表
-- [ ] 切分文件固定并有哈希
-- [ ] 每个指标附 bootstrap 95% CI
+- [x] `results/` 下有一张可复现的基线表
+- [x] 切分文件固定并有哈希
+- [x] 每个指标附 bootstrap 95% CI
+
+**状态（2026-12-03）**：框架已完成，当前是在**现有 3,792 条 / 9 场** pilot 数据上跑的表；`.dem` 扩充（并行 D）尚未做，扩充后需重跑 `make_splits.py` 和 `run_baselines.py`，哈希和 CI 会随之改变。
+
+- 切分：`data/enemy_visibility/splits_5s.json`，按 `sha256("42:<match_id>")` 排序，5 训练 / 2 验证 / 2 测试场；数据集与切分哈希均已记录，`run_baselines.py` 会校验。
+- 一条命令：`.venv/Scripts/python.exe benchmarks/enemy_visibility/run_baselines.py`
+- 输出：`results/enemy_visibility/baselines_5s.json` 和 `baselines_5s.md`
+
+| 模型 | Stage-1 AP | AUC | Brier | ECE | 转点精确率 | 转点召回 | Stage-2 Top-1 | Top-2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| majority HOLD | 0.226 | 0.500 | 0.226 | 0.226 | 0.000 | 0.000 | 0.000 | 0.000 |
+| 单阶段 RF | 0.508 | 0.841 | 0.269 | 0.369 | 0.405 | **0.920** | 0.840 | 0.973 |
+| 两阶段 RF | **0.564** | **0.848** | **0.161** | **0.184** | **0.551** | 0.680 | 0.840 | **0.980** |
+| 两阶段缺失感知（线上缺失） | **0.565** | 0.845 | 0.161 | 0.181 | 0.544 | 0.660 | 0.833 | 0.973 |
+
+**判读**：
+- 两阶段在 AP、Brier、ECE、转点精确率上明显优于单阶段；单阶段召回更高，但 ECE 0.369，校准很差。
+- 缺失感知与完整训练几乎重合，与 W2 结论一致。
+- 两阶段 ECE 仍有 0.184，是 W6 校准的主要对象。
+- 测试集只有 2 场（665 行 / 150 个转点），行级 bootstrap CI 很宽且忽略场内相关；扩充数据后重跑才有统计说服力。
 
 ---
 
@@ -413,7 +432,7 @@ W4 ──► W7 ─────────────────────�
 ```text
 第 1 步（10 分钟）
   git clone → python -m unittest discover -s live/tests -t .
-  期望 185 项通过；不通过先修环境，不要改代码。
+  期望 190 项通过；不通过先修环境，不要改代码。
 
 第 2 步（30 分钟）
   读 docs/HANDOFF.md §0 §3 §7

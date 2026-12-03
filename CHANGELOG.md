@@ -8,6 +8,14 @@ number follows PEP 440.
 
 ### Added
 
+- W4 reproducible baseline framework: `make_splits.py` creates a fixed
+  match-level 5/2/2 split with dataset and split SHA-256 hashes;
+  `run_baselines.py` trains majority-HOLD, single-stage RF, two-stage RF and
+  missing-aware two-stage RF on the fixed split and writes
+  `results/enemy_visibility/baselines_5s.{json,md}`. Metrics cover stage-1
+  AP/AUC/Brier/ECE, rotation precision/recall and stage-2 top-1/top-2, each
+  with a row-bootstrap 95% CI (match-clustered CIs are not identifiable with
+  two test matches).
 - W3 decision gates (`live/decision_gate.py`): `--spot-only` by default, a
   0.45–0.65 abstain band, two-spot hysteresis and a 5 s spot-advice TTL.
   `decision_reason` exposes `spot`, `hold`, `model`, `no_spot`, `spot_hold`,
@@ -62,7 +70,7 @@ number follows PEP 440.
   `enemy_alive_count` is `null` unless a separate source (HUD) supplies it and
   teammate health is `null`. The state card marks health as missing unless
   `team_health_measured` is true.
-- 185 tests pass (28 new).
+- 190 tests pass (33 new).
 
 ## [0.4.0-alpha] - 2026-12-03
 

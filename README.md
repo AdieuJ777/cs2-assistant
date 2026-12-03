@@ -118,7 +118,7 @@ cs2-assistant/
 │   ├── midround/            # state card, routes, candidates, cache, LLM
 │   ├── models/              # rotation policy, radar configs, area grid
 │   ├── gsi_config/          # CS2 GSI config file
-│   ├── tests/               # 185 unit tests
+│   ├── tests/               # 190 unit tests
 │   └── README.md            # setup, endpoints and limitations
 ├── data/                    # generated benchmark data
 ├── results/                 # generated metrics, predictions and summaries
@@ -403,7 +403,7 @@ Limitations:
   prices are hand-written;
 - no win-rate improvement has been demonstrated.
 
-Tests: `python -m unittest discover -s live/tests -t .` — 185 tests. The vision
+Tests: `python -m unittest discover -s live/tests -t .` — 190 tests. The vision
 and screenshot tests need Pillow/numpy/scipy and skip when those packages or
 the screenshot fixtures are missing; the rest are standard-library only.
 
