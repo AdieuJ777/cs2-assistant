@@ -299,9 +299,9 @@ a place in the product.
    build, then review `live/shadow_log.jsonl` with `analyze_shadow.py`. The
    first session showed a strong HOLD bias; the `seconds_since_freeze` input
    bug (constant 115) is fixed and needs re-measurement.
-2. **Fix live feature drift.** `compare_live_features.py` currently shows
-   `enemy_alive_count` fixed at 5 and teammate health fixed at 100. Read real
-   enemy alive counts / teammate health from the HUD next.
+2. **Fix live feature drift.** Enemy alive counts now come from the top HUD;
+   teammate health is still fixed at 100. Read real teammate health from the
+   HUD health bars next.
 3. **Consider spot-event gating.** The model was trained on enemy-spot events
    but is queried continuously. Evaluate advice only when
    `newly_visible_count > 0`, or add a `--spot-only` mode.
@@ -386,8 +386,9 @@ rules.
 
 Limitations:
 
-- teammate health and enemy alive count are not read from the HUD yet (defaults
-  100 and 5, with warnings);
+- teammate health is not read from the HUD yet (defaults to 100 with a
+  warning); enemy alive counts are read from the top HUD when a matching
+  `hud_alive_<w>x<h>.json` calibration exists;
 - the live policy is research-grade: the first shadow session showed a strong
   HOLD bias and missed the actual rotations; the `seconds_since_freeze` input
   bug is fixed but needs a fresh session to confirm;

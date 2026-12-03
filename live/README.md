@@ -476,8 +476,8 @@ tests use a fake backend, so they do not need Ollama.
   derives the map rotation from the two labels, so a rotating radar is handled
   in principle, but live testing and calibration still assume a fixed radar;
   a different HUD scale/resolution also needs a new calibration.
-- Teammate health and enemy alive count are not read from the radar yet; they
-  use conservative defaults and raise warnings.
+- Teammate health is not read yet (defaults to 100); enemy alive counts come
+  from the top HUD when a matching `hud_alive_<w>x<h>.json` exists.
 - Without a fresh `/radar` feed, or without a visible enemy, the rotation card
   stays at `NO_RADAR`; this is a hard safety rule, not a bug.
 - The rotation policy is trained on 9 professional demos and a 2D geometry
@@ -501,7 +501,7 @@ tests use a fake backend, so they do not need Ollama.
 - Validate `cl_radar_rotate 1` and non-default HUD scales in a real session.
   The A/B-label transform derives rotation, but calibration currently assumes
   a fixed radar.
-- Parse teammate health and enemy alive count from the HUD/top bar.
+- Parse teammate health from the HUD health bars; enemy alive counts are done.
 - Choose a cost-sensitive stage-1 threshold instead of the fixed 0.6.
 - Add post-plant timing and bomb-site context to the rotation state.
 - Add a grounded explanation from the LLM after the deterministic
