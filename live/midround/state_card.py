@@ -206,7 +206,9 @@ def build_state_card(
     raw_teammates = radar_data.get("teammates")
     teammates = list(raw_teammates or [])
     members: list[dict[str, Any]] = []
-    teammate_health_measured = bool(teammates)
+    teammate_health_measured = bool(teammates) and (
+        radar_data.get("team_health_measured") is True
+    )
     for mate in teammates:
         if not isinstance(mate, Mapping):
             continue
@@ -381,10 +383,12 @@ def build_state_card(
             "alive_count_source": team_alive_source,
             "members": members,
             "health_source": health_source,
+            "health_missing": health_source != "radar",
         },
         "enemies": {
             "alive_count": enemy_alive_count,
             "alive_count_source": enemy_alive_source,
+            "alive_missing": enemy_alive_source == "default_5",
             "visible": visible_enemies,
             "visible_count": visible_count,
             "unknown_count": unknown_count,

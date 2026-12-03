@@ -54,6 +54,8 @@ def build_radar_payload(
         "enemy_alive_count_source": "hud" if enemy_alive is not None else None,
         "team_alive_count": team_alive,
         "team_alive_count_source": "hud" if team_alive is not None else None,
+        # Radar dots carry no health; the value is fabricated as 100.
+        "team_health_measured": False,
         "hud_alive": dict(hud_alive) if isinstance(hud_alive, Mapping) else None,
         "self_spots_enemy": bool(parsed.get("self_spots_enemy")) if located else False,
         "self_spot_count": 0,

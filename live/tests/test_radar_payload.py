@@ -39,6 +39,7 @@ class RadarPayloadTests(unittest.TestCase):
         self.assertEqual(len(payload["teammates"]), 1)
         self.assertTrue(payload["self_spots_enemy"])
         self.assertTrue(payload["locate"]["ok"])
+        self.assertFalse(payload["team_health_measured"])
         # Without a HUD read, the radar's visible count is not an alive count.
         self.assertIsNone(payload["enemy_alive_count"])
         self.assertIsNone(payload["enemy_alive_count_source"])

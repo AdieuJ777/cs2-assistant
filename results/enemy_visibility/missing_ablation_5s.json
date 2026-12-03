@@ -1,0 +1,107 @@
+{
+  "rows": 3792,
+  "matches": 9,
+  "folds": 5,
+  "train_rates": {
+    "team_health": 0.5,
+    "enemy_alive": 0.3,
+    "ct_alive": 0.1
+  },
+  "live_rates": {
+    "team_health": 1.0,
+    "enemy_alive": 0.3,
+    "ct_alive": 0.1
+  },
+  "results": {
+    "complete_model": {
+      "complete": {
+        "stage1_ap": 0.5580708241958205,
+        "stage1_auc": 0.8345779278302412,
+        "stage1_brier": 0.1609223153404228,
+        "stage2_top1": 0.8464514942318473,
+        "stage2_top2": 0.9777391594441504,
+        "rows": 3792,
+        "rotations": 858,
+        "std": {
+          "stage1_ap": 0.09229208195708838,
+          "stage1_auc": 0.0323153687048269,
+          "stage1_brier": 0.013568347384627276,
+          "stage2_top1": 0.016418248584992166,
+          "stage2_top2": 0.00452384084990882
+        }
+      },
+      "live_missing": {
+        "stage1_ap": 0.5549386222412741,
+        "stage1_auc": 0.833721138987646,
+        "stage1_brier": 0.1615509705204759,
+        "stage2_top1": 0.8488245012767119,
+        "stage2_top2": 0.9766341870684598,
+        "rows": 3792,
+        "rotations": 858,
+        "std": {
+          "stage1_ap": 0.09135370166187415,
+          "stage1_auc": 0.03260684712029317,
+          "stage1_brier": 0.013816036546260747,
+          "stage2_top1": 0.018427173901551755,
+          "stage2_top2": 0.006099341082747743
+        }
+      }
+    },
+    "missing_model": {
+      "complete": {
+        "stage1_ap": 0.5631327734417105,
+        "stage1_auc": 0.8366267400113049,
+        "stage1_brier": 0.1598792862813627,
+        "stage2_top1": 0.845165590533721,
+        "stage2_top2": 0.974104864480093,
+        "rows": 3792,
+        "rotations": 858,
+        "std": {
+          "stage1_ap": 0.09171518419175777,
+          "stage1_auc": 0.03154586468572884,
+          "stage1_brier": 0.013233702507201923,
+          "stage2_top1": 0.01654501651202306,
+          "stage2_top2": 0.006508046568467392
+        }
+      },
+      "live_missing": {
+        "stage1_ap": 0.5605170866334107,
+        "stage1_auc": 0.8360006705128502,
+        "stage1_brier": 0.16023393537296907,
+        "stage2_top1": 0.8462705629094115,
+        "stage2_top2": 0.9753096837572013,
+        "rows": 3792,
+        "rotations": 858,
+        "std": {
+          "stage1_ap": 0.09023315488110228,
+          "stage1_auc": 0.03146467062790268,
+          "stage1_brier": 0.01293172714393128,
+          "stage2_top1": 0.017416839278418358,
+          "stage2_top2": 0.007245368547911376
+        }
+      }
+    }
+  },
+  "feature_importance_missing_model": {
+    "dist_Mid": 0.15671318096562056,
+    "dist_CT": 0.11684945854620102,
+    "area": 0.11002023392744671,
+    "dist_B": 0.10585596118726467,
+    "dist_A": 0.07331001450217596,
+    "nearest_area": 0.06067870047648333,
+    "enemy_nearest_distance": 0.05412305920160967,
+    "enemy_mean_distance": 0.0505640390940298,
+    "enemy_nearest_relative_bearing": 0.021639495673973174,
+    "seconds_since_freeze": 0.02074798910680831,
+    "enemy_team_nearest_distance": 0.018587149728512588,
+    "enemy_nearest_area": 0.017489584651016486,
+    "enemy_visible_B": 0.016053628000599937,
+    "seconds_since_previous_event": 0.014859370231008312,
+    "enemy_visible_A": 0.014462900132652414,
+    "count_CT": 0.013848503726631772,
+    "current_equip_value": 0.01340216395541495,
+    "count_A": 0.012076867456623598,
+    "score_diff_ct_minus_t_before": 0.011311329024055464,
+    "round_num": 0.010120216526240677
+  }
+}

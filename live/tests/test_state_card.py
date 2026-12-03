@@ -74,6 +74,9 @@ def radar_payload(
         if teammate_health:
             mates[0]["health"] = 80
             mates[1]["health"] = 45
+            payload["team_health_measured"] = True
+        else:
+            payload["team_health_measured"] = False
         payload["teammates"] = mates
     if self_x is not None and self_y is not None:
         payload["self_x"] = self_x

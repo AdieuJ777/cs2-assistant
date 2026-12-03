@@ -46,10 +46,17 @@ build_dataset = importlib.util.module_from_spec(_spec_bd)
 assert _spec_bd.loader is not None
 _spec_bd.loader.exec_module(build_dataset)
 
+_spec_missing = importlib.util.spec_from_file_location(
+    "enemy_missing", HERE / "missing.py"
+)
+missing = importlib.util.module_from_spec(_spec_missing)
+assert _spec_missing.loader is not None
+_spec_missing.loader.exec_module(missing)
+
 ACTIONS = policy.ACTIONS
 HOLD_INDEX = policy.HOLD_INDEX
 CAT_FEATURES = policy.BASE_CAT + policy.ENEMY_CAT
-NUM_FEATURES = policy.BASE_NUM + policy.ENEMY_NUM
+NUM_FEATURES = policy.BASE_NUM + policy.ENEMY_NUM + list(missing.INDICATORS.values())
 
 
 def export_tree(estimator) -> dict:
@@ -73,10 +80,42 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--trees", type=int, default=200)
     parser.add_argument("--threshold", type=float, default=0.6)
+    parser.add_argument(
+        "--no-missing-sim",
+        action="store_true",
+        help="Train on complete observations instead of simulating live missingness.",
+    )
+    parser.add_argument(
+        "--team-health-missing-rate",
+        type=float,
+        default=missing.DEFAULT_TRAIN_RATES["team_health"],
+    )
+    parser.add_argument(
+        "--enemy-alive-missing-rate",
+        type=float,
+        default=missing.DEFAULT_TRAIN_RATES["enemy_alive"],
+    )
+    parser.add_argument(
+        "--ct-alive-missing-rate",
+        type=float,
+        default=missing.DEFAULT_TRAIN_RATES["ct_alive"],
+    )
+    parser.add_argument("--missing-seed", type=int, default=42)
     args = parser.parse_args()
 
     df = pd.read_parquet(args.data)
-    X = policy.design_matrix(df, CAT_FEATURES, NUM_FEATURES)
+    df = missing.add_missing_indicators(df)
+    # Medians come from complete data so they also define live imputation.
+    medians = missing.missing_medians(df, NUM_FEATURES)
+    train_rates = {
+        "team_health": args.team_health_missing_rate,
+        "enemy_alive": args.enemy_alive_missing_rate,
+        "ct_alive": args.ct_alive_missing_rate,
+    }
+    if not args.no_missing_sim:
+        df = missing.simulate_missing(df, train_rates, seed=args.missing_seed)
+    df_train = missing.impute_numeric(df, medians)
+    X = policy.design_matrix(df_train, CAT_FEATURES, NUM_FEATURES)
     y_action = (
         df["action"].astype(pd.CategoricalDtype(ACTIONS, ordered=True)).cat.codes.to_numpy()
     )
@@ -102,10 +141,7 @@ def main() -> None:
     cat_mappings = {
         column: sorted(df[column].astype(str).unique().tolist()) for column in CAT_FEATURES
     }
-    num_medians = {
-        column: float(pd.to_numeric(df[column], errors="coerce").median())
-        for column in NUM_FEATURES
-    }
+    num_medians = {column: float(medians[column]) for column in NUM_FEATURES}
 
     # A handful of encoded rows with sklearn's outputs, used by the stdlib test
     # to prove the JSON traversal matches the trained forests.
@@ -124,7 +160,7 @@ def main() -> None:
     ]
 
     artifact = {
-        "version": 1,
+        "version": 2,
         "trained_on": str(args.data),
         "trained_at": str(date.today()),
         "rows": int(len(df)),
@@ -133,6 +169,13 @@ def main() -> None:
         "feature_order": CAT_FEATURES + NUM_FEATURES,
         "cat_features": CAT_FEATURES,
         "num_features": NUM_FEATURES,
+        "missing_features": list(missing.INDICATORS.values()),
+        "missing_simulation": {
+            "enabled": not args.no_missing_sim,
+            "train_rates": train_rates if not args.no_missing_sim else {},
+            "seed": args.missing_seed,
+            "live_rates_assumption": missing.DEFAULT_LIVE_RATES,
+        },
         "cat_mappings": cat_mappings,
         "num_medians": num_medians,
         "area_centroids": {
@@ -152,8 +195,10 @@ def main() -> None:
         "parity_examples": parity_examples,
         "notes": (
             "Stage 1 predicts ROTATE vs HOLD; stage 2 predicts the destination "
-            "conditional on removing. Enemy features are radar-derived. The "
-            "policy must not be used without fresh radar/teammate input."
+            "conditional on rotating. Enemy features are radar-derived. The "
+            "policy must not be used without fresh radar/teammate input. "
+            "Missing numeric features are imputed with num_medians; the "
+            "*_missing indicators tell the model which values were imputed."
         ),
     }
 

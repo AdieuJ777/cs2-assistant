@@ -75,6 +75,43 @@ class RotationPolicyTests(unittest.TestCase):
         self.assertAlmostEqual(features["enemy_nearest_distance"], math.hypot(1200, 100))
         self.assertIn(features["nearest_area"], {"A", "B", "Mid", "CT"})
 
+    def test_missing_indicators_and_imputation(self) -> None:
+        state = base_state()
+        state.update(
+            {
+                "team_health_missing": True,
+                "enemy_alive_missing": True,
+                "ct_alive_missing": True,
+            }
+        )
+        features = state_to_features(self.policy.artifact, state)
+        self.assertEqual(features["team_health_missing"], 1)
+        self.assertEqual(features["enemy_alive_missing"], 1)
+        self.assertEqual(features["ct_alive_missing"], 1)
+        self.assertIsNone(features["team_health_mean"])
+        self.assertIsNone(features["enemy_alive_count"])
+        self.assertIsNone(features["enemy_unknown_count"])
+        self.assertIsNone(features["enemy_visible_ratio"])
+        self.assertIsNone(features["ct_alive_count"])
+
+        encoded = self.policy.encode(features)
+        for column in (
+            "team_health_mean",
+            "enemy_alive_count",
+            "enemy_unknown_count",
+            "enemy_visible_ratio",
+            "ct_alive_count",
+        ):
+            index = self.policy.feature_order.index(column)
+            self.assertAlmostEqual(encoded[index], self.policy.num_medians[column])
+
+    def test_hud_team_alive_count_is_used(self) -> None:
+        state = base_state()
+        state["team_alive_count"] = 2
+        features = state_to_features(self.policy.artifact, state)
+        self.assertEqual(features["ct_alive_count"], 2)
+        self.assertEqual(features["ct_alive_missing"], 0)
+
     def test_advise_with_radar(self) -> None:
         result = self.advisor.advise(base_state())
         self.assertTrue(result["radar_available"])

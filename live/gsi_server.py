@@ -964,6 +964,7 @@ class AppState:
 
         teammates_raw = (radar or {}).get("teammates")
         teammates = teammates_raw or []
+        team_alive_count = (radar or {}).get("team_alive_count")
         state = {
             "map": map_data.get("name", ""),
             "side": str(player.get("team", "")).lower(),
@@ -996,8 +997,16 @@ class AppState:
             },
             "teammates": teammates or [],
             "teammates_perception": teammates_raw is not None,
+            "team_alive_count": team_alive_count,
+            "team_health_missing": not bool(
+                (radar or {}).get("team_health_measured")
+            ),
+            "ct_alive_missing": teammates_raw is None and team_alive_count is None,
             "enemies": enemies,
             "enemy_alive_count": (radar or {}).get("enemy_alive_count"),
+            "enemy_alive_missing": (
+                (radar or {}).get("enemy_alive_count") is None
+            ),
             "self_spots_enemy": bool((radar or {}).get("self_spots_enemy", False)),
             "self_spot_count": int((radar or {}).get("self_spot_count", 0) or 0),
             "newly_visible_count": newly_visible,

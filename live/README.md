@@ -59,6 +59,13 @@ The model is exported to `live/models/rotation_policy.json` and evaluated by a
 pure-standard-library implementation (`live/rotation_policy.py`), so the live
 server does not need scikit-learn.
 
+The artifact is version 2: the original 40 features plus
+`team_health_missing`, `enemy_alive_missing` and `ct_alive_missing`. Missing
+numeric values are imputed with training medians; the indicators tell the
+forest which values were imputed. The complete-vs-live-missing evaluation is in
+`results/enemy_visibility/missing_ablation_5s.json` (stage-1 AP 0.563 complete,
+0.561 live-missing; the three fields contribute little on this dataset).
+
 **It refuses to guess without radar.** GSI alone does not expose teammates or
 enemy positions, so the rotation card stays at `NO_RADAR` until a local
 perception module posts data to `POST /radar`, at least one enemy is visible,
@@ -460,7 +467,7 @@ python -m unittest discover -s live/tests -t .
 
 The tests use synthetic GSI payloads; they do not require CS2. The rotation
 tests also check that the stdlib tree traversal matches scikit-learn exactly
-(`test_tree_traversal_matches_sklearn`). Current suite: 171 tests, including
+(`test_tree_traversal_matches_sklearn`). Current suite: 173 tests, including
 the mid-round state card, route graph, candidates, plan cache, agent, validator,
 LLM planner/backends and HTTP routes; the radar parser tests and the screenshot
 integration test need Pillow/numpy/scipy and skip in the stdlib-only run. LLM

@@ -69,7 +69,11 @@ class MidroundIntegrationTests(unittest.TestCase):
             {
                 "teammates": cls.parsed["teammates"],
                 "enemies": cls.parsed["enemies"],
-                "enemy_alive_count": cls.parsed["enemy_alive_count"],
+                "team_health_measured": True,
+                "team_alive_count": 1 + len(cls.parsed["teammates"]),
+                "team_alive_count_source": "hud",
+                "enemy_alive_count": 5,
+                "enemy_alive_count_source": "hud",
                 "self_area": cls.parsed["self"]["area"],
                 "self_x": self_world[0],
                 "self_y": self_world[1],

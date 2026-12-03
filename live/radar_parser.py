@@ -538,12 +538,8 @@ def parse_frame(
 
     if teammates:
         warnings.append("Teammate health is not available from the radar; using 100.")
-    enemy_alive_count = max(
-        len(enemies), int(config.get("enemy_alive_default", len(enemies)))
-    )
     warnings.append(
-        "Enemy alive count is not available from the radar; assuming "
-        f"{enemy_alive_count} alive."
+        "Enemy alive count is not available from the radar; left unknown."
     )
     return {
         "enemies": enemies,
@@ -555,7 +551,7 @@ def parse_frame(
             or classify_area(self_world[0], self_world[1], places, area_grid),
             "source": source,
         },
-        "enemy_alive_count": enemy_alive_count,
+        "enemy_alive_count": None,
         "self_spots_enemy": False,
         "warnings": warnings,
         "locate": locate,

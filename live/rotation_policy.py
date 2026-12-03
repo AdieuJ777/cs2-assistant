@@ -144,11 +144,16 @@ def state_to_features(artifact: dict[str, Any], state: dict[str, Any]) -> dict[s
     """
     centroids: dict[str, list[float]] = artifact["area_centroids"]
     self_state = state["self"]
-    teammates = [mate for mate in state.get("teammates", []) if mate.get("health", 1) > 0]
+    team_health_missing = bool(state.get("team_health_missing", False))
+    enemy_alive_missing = bool(state.get("enemy_alive_missing", False))
+    ct_alive_missing = bool(state.get("ct_alive_missing", False))
+    teammates = [
+        mate for mate in state.get("teammates", []) if (mate.get("health") or 1) > 0
+    ]
     enemies = [
         enemy
         for enemy in state.get("enemies", [])
-        if enemy.get("visible", True) and enemy.get("health", 1) > 0
+        if enemy.get("visible", True) and (enemy.get("health") or 1) > 0
     ]
 
     self_x = float(self_state["x"])
@@ -212,11 +217,28 @@ def state_to_features(artifact: dict[str, Any], state: dict[str, Any]) -> dict[s
     )
 
     visible_count = len(enemies)
-    enemy_alive_value = state.get("enemy_alive_count")
-    if enemy_alive_value is None:
-        enemy_alive_value = visible_count + int(state.get("enemy_unknown_count", 0) or 0)
-    enemy_alive_count = int(enemy_alive_value)
-    unknown_count = max(enemy_alive_count - visible_count, 0)
+    if enemy_alive_missing:
+        enemy_alive_count = None
+        unknown_count = None
+        visible_ratio = None
+    else:
+        enemy_alive_value = state.get("enemy_alive_count")
+        if enemy_alive_value is None:
+            enemy_alive_value = visible_count + int(
+                state.get("enemy_unknown_count", 0) or 0
+            )
+        enemy_alive_count = int(enemy_alive_value)
+        unknown_count = max(enemy_alive_count - visible_count, 0)
+        visible_ratio = (
+            visible_count / enemy_alive_count if enemy_alive_count else 0.0
+        )
+    if ct_alive_missing:
+        ct_alive_count = None
+    else:
+        team_alive = state.get("team_alive_count")
+        ct_alive_count = (
+            int(team_alive) if team_alive is not None else len(teammates) + 1
+        )
     pistol = int(int(state.get("round_num", 1)) in {1, 13})
 
     return {
@@ -236,11 +258,13 @@ def state_to_features(artifact: dict[str, Any], state: dict[str, Any]) -> dict[s
         "dist_B": distances["B"],
         "dist_Mid": distances["Mid"],
         "dist_CT": distances["CT"],
-        "team_health_mean": sum(teammate_health) / len(teammate_health),
+        "team_health_mean": (
+            None if team_health_missing else sum(teammate_health) / len(teammate_health)
+        ),
         "score_diff_ct_minus_t_before": float(state.get("score_diff", 0)),
         "round_num": int(state.get("round_num", 1)),
         "pistol_round_flag": pistol,
-        "ct_alive_count": len(teammates) + 1,
+        "ct_alive_count": ct_alive_count,
         "seconds_since_freeze": float(state.get("seconds_since_freeze", 0.0)),
         "seconds_since_previous_event": float(
             state.get("seconds_since_previous_event", 99.0)
@@ -248,9 +272,7 @@ def state_to_features(artifact: dict[str, Any], state: dict[str, Any]) -> dict[s
         "enemy_alive_count": enemy_alive_count,
         "enemy_visible_count": visible_count,
         "enemy_unknown_count": unknown_count,
-        "enemy_visible_ratio": visible_count / enemy_alive_count
-        if enemy_alive_count
-        else 0.0,
+        "enemy_visible_ratio": visible_ratio,
         "newly_visible_count": int(state.get("newly_visible_count", visible_count)),
         "enemy_nearest_distance": enemy_distances[nearest_enemy],
         "enemy_mean_distance": sum(enemy_distances) / len(enemy_distances),
@@ -262,6 +284,9 @@ def state_to_features(artifact: dict[str, Any], state: dict[str, Any]) -> dict[s
             state.get("self_spot_count", int(bool(state.get("self_spots_enemy", False))))
         ),
         **{f"enemy_visible_{area}": enemy_counts[area] for area in (*AREAS, "other")},
+        "team_health_missing": int(team_health_missing),
+        "enemy_alive_missing": int(enemy_alive_missing),
+        "ct_alive_missing": int(ct_alive_missing),
     }
 
 

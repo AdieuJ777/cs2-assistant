@@ -8,6 +8,16 @@ number follows PEP 440.
 
 ### Added
 
+- W2 missing-aware rotation policy (artifact version 2, 43 features = 40
+  original + `team_health_missing` / `enemy_alive_missing` /
+  `ct_alive_missing`). Missing values are imputed with training medians;
+  `live/rotation_policy.py` emits the indicators and `encode()` keeps the
+  existing median fallback.
+- `benchmarks/enemy_visibility/missing.py` simulates live missingness;
+  `export_event_policy.py` trains with it by default and records the rates in
+  the artifact. `run_missing_eval.py` reports complete vs live-missing
+  conditions with match-level GroupKFold; results are in
+  `results/enemy_visibility/missing_ablation_5s.json`.
 - W1.2 top-HUD alive counts. `live/hud_alive.py` reads the ten avatar slots in
   the top bar: a living player has a bright border, a dead one is greyed out.
   The local player's `?` slot is decided from GSI health. Geometry is
@@ -39,7 +49,10 @@ number follows PEP 440.
 - The live payload no longer reports the radar's visible-enemy count as
   `enemy_alive_count`; only a HUD read can set it. Without a HUD config the
   count is `null` and the state card falls back to its existing warning.
-- 171 tests pass (14 new).
+- The radar parser no longer assumes 5 enemies alive; `enemy_alive_count` is
+  `null` unless a separate source (HUD) supplies it. The state card marks
+  teammate health as missing unless `team_health_measured` is true.
+- 173 tests pass (16 new).
 
 ## [0.4.0-alpha] - 2026-12-03
 
