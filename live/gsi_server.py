@@ -620,6 +620,12 @@ class AppState:
         self.pending_outcomes: list[dict[str, Any]] = []
         self.radar: dict[str, Any] | None = None
         self.radar_updated_at = 0.0
+        self.perception_ok_frames = 0
+        self.perception_failed_frames = 0
+        self.perception_reasons: dict[str, int] = {}
+        self.last_locate: dict[str, Any] | None = None
+        self.last_perception_log_at = 0.0
+        self.last_perception_reason: str | None = None
         self.last_visible_count = 0
         self.last_event_at = 0.0
         self.last_log_key: tuple[Any, ...] | None = None
@@ -649,8 +655,58 @@ class AppState:
         with self.lock:
             self.radar = payload
             self.radar_updated_at = time.time()
+            self._record_perception_locked(payload)
             self.last_rotation = self._rotation_locked()
             self._refresh_plan_locked()
+
+    def _record_perception_locked(self, payload: dict[str, Any]) -> None:
+        """Count localization outcomes and log failure reasons at a low rate."""
+        locate = payload.get("locate")
+        if not isinstance(locate, dict):
+            return
+        self.last_locate = dict(locate)
+        if locate.get("ok") is True:
+            self.perception_ok_frames += 1
+            return
+        if locate.get("ok") is not False:
+            return
+        self.perception_failed_frames += 1
+        reason = str(locate.get("reason") or "unknown")
+        self.perception_reasons[reason] = self.perception_reasons.get(reason, 0) + 1
+        self._log_perception_locked(payload, locate, reason)
+
+    def _log_perception_locked(
+        self, payload: dict[str, Any], locate: dict[str, Any], reason: str
+    ) -> None:
+        if self.shadow_log is None:
+            return
+        now = time.time()
+        if now - self.last_perception_log_at < 2.0:
+            return
+        if (
+            reason == self.last_perception_reason
+            and now - self.last_perception_log_at < 10.0
+        ):
+            return
+        self.last_perception_log_at = now
+        self.last_perception_reason = reason
+        map_data = (self.payload or {}).get("map", {}) or {}
+        self._write_record(
+            {
+                "record_type": "perception",
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "round": int(map_data.get("round", 0) or 0),
+                "ok": False,
+                "reason": reason,
+                "labels_found": locate.get("labels_found"),
+                "candidates": locate.get("candidates"),
+                "scale_error_min": locate.get("scale_error_min"),
+                "scale_ratio": locate.get("scale_ratio"),
+                "prior_used": locate.get("prior_used"),
+                "prior_distance": locate.get("prior_distance"),
+                "dot_counts": payload.get("dot_counts"),
+            }
+        )
 
     # ------------------------------------------------------------------ plan
     def _refresh_plan_locked(self) -> None:
@@ -726,12 +782,24 @@ class AppState:
                 if self.radar_updated_at
                 else None
             )
+            perception_frames = self.perception_ok_frames + self.perception_failed_frames
             return {
                 "connected": connected,
                 "age_s": age,
                 "advice": self.advice if connected else None,
                 "rotation": rotation,
                 "radar_age_s": radar_age,
+                "perception": {
+                    "locate_ok_frames": self.perception_ok_frames,
+                    "locate_failed_frames": self.perception_failed_frames,
+                    "failure_ratio": (
+                        round(self.perception_failed_frames / perception_frames, 3)
+                        if perception_frames
+                        else None
+                    ),
+                    "reasons": dict(self.perception_reasons),
+                    "last_locate": dict(self.last_locate) if self.last_locate else None,
+                },
             }
 
     def debug_payload(self) -> dict[str, Any]:
@@ -869,7 +937,7 @@ class AppState:
             )
         self.last_seconds_since_freeze = seconds_since_freeze
 
-        enemies_raw = (radar or {}).get("enemies", [])
+        enemies_raw = (radar or {}).get("enemies") or []
         enemies = [
             enemy
             for enemy in enemies_raw
@@ -894,7 +962,8 @@ class AppState:
         )
         self.last_visible_count = visible_count
 
-        teammates = (radar or {}).get("teammates")
+        teammates_raw = (radar or {}).get("teammates")
+        teammates = teammates_raw or []
         state = {
             "map": map_data.get("name", ""),
             "side": str(player.get("team", "")).lower(),
@@ -926,7 +995,7 @@ class AppState:
                 ),
             },
             "teammates": teammates or [],
-            "teammates_perception": teammates is not None,
+            "teammates_perception": teammates_raw is not None,
             "enemies": enemies,
             "enemy_alive_count": (radar or {}).get("enemy_alive_count"),
             "self_spots_enemy": bool((radar or {}).get("self_spots_enemy", False)),
@@ -1168,10 +1237,17 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/radar":
             self.server.state.update_radar(payload)
             if getattr(self.server, "verbose", False):
+                locate = payload.get("locate") or {}
+                status = (
+                    "ok"
+                    if locate.get("ok") is True
+                    else str(locate.get("reason") or "uninstrumented")
+                )
                 print(
                     f"{time.strftime('%H:%M:%S')} radar "
-                    f"enemies={len(payload.get('enemies', []))} "
-                    f"teammates={len(payload.get('teammates', []))}"
+                    f"locate={status} "
+                    f"enemies={len(payload.get('enemies') or [])} "
+                    f"teammates={len(payload.get('teammates') or [])}"
                 )
             self._send_json(200, {"ok": True})
             return

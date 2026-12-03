@@ -50,6 +50,15 @@ class RadarParserTests(unittest.TestCase):
         cls.self_world = tuple(cls.config["self_world_at_calibration"])
         cls.parsed = parse_frame(cls.image, cls.config, cls.self_world)
 
+    def test_locate_diagnostics_present(self) -> None:
+        locate = self.parsed["locate"]
+        self.assertTrue(locate["ok"])
+        self.assertEqual(locate["source"], "gsi")
+        self.assertEqual(self.parsed["dot_counts"]["enemies"], len(self.parsed["enemies"]))
+        self.assertEqual(
+            self.parsed["dot_counts"]["teammates"], len(self.parsed["teammates"])
+        )
+
     def test_center_maps_to_self(self) -> None:
         center = self.config["radar_center"]
         x, y = pixel_to_world(center[0], center[1], self.config, self.self_world)
@@ -83,12 +92,27 @@ class RadarParserTests(unittest.TestCase):
         parsed = parse_frame(image, config, self_world=None)
         self.assertIsNotNone(parsed["self"])
         self.assertEqual(parsed["self"]["source"], "radar_labels")
+        self.assertTrue(parsed["locate"]["ok"])
+        self.assertEqual(parsed["locate"]["source"], "radar_labels")
+        self.assertGreaterEqual(parsed["locate"]["labels_found"], 2)
         expected = config["self_world_at_calibration"]
         distance = (
             (parsed["self"]["x"] - expected[0]) ** 2
             + (parsed["self"]["y"] - expected[1]) ** 2
         ) ** 0.5
         self.assertLess(distance, 100.0)
+
+    def test_blank_frame_reports_reason(self) -> None:
+        blank = np.zeros_like(self.image)
+        parsed = parse_frame(blank, self.config, self_world=None)
+        self.assertIsNone(parsed["self"])
+        self.assertFalse(parsed["locate"]["ok"])
+        self.assertIn(
+            parsed["locate"]["reason"],
+            {"labels_not_found", "scale_rejected", "outside_grid", "label_pair_rejected"},
+        )
+        self.assertIsNone(parsed["enemy_alive_count"])
+        self.assertIn("dot_counts", parsed)
 
     def test_static_mode_ignores_self_position(self) -> None:
         static = json.loads(json.dumps(self.config))
@@ -122,6 +146,9 @@ class RadarParser2560Tests(unittest.TestCase):
         parsed = parse_frame(image, config, self_world=None)
         self.assertIsNotNone(parsed["self"])
         self.assertEqual(parsed["self"]["source"], "radar_labels")
+        self.assertTrue(parsed["locate"]["ok"])
+        self.assertEqual(parsed["locate"]["source"], "radar_labels")
+        self.assertGreaterEqual(parsed["locate"]["labels_found"], 2)
         expected = config["self_world_at_calibration"]
         distance = (
             (parsed["self"]["x"] - expected[0]) ** 2

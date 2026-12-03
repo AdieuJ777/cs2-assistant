@@ -73,6 +73,7 @@ with radar features and is out of distribution without them.
 {
   "auth": {"token": "change-me"},
   "self_area": "B",
+  "self_x": -500, "self_y": 200, "self_source": "radar_labels",
   "teammates": [
     {"x": -500, "y": 200, "health": 90, "area": "B"},
     {"x": 900, "y": 1800, "health": 100, "area": "A"}
@@ -82,14 +83,23 @@ with radar features and is out of distribution without them.
   ],
   "enemy_alive_count": 3,
   "self_spots_enemy": true,
-  "self_spot_count": 1
+  "self_spot_count": 1,
+  "locate": {"ok": true, "reason": null, "source": "radar_labels",
+             "labels_found": 2, "candidates": 1, "scale_error_min": 0.0067,
+             "prior_used": true, "prior_distance": 12.0},
+  "dot_counts": {"enemies": 1, "teammates": 3}
 }
 ```
 
 - `teammates` are the other alive CTs (self is added from GSI). Missing
-  `teammates` makes the server return `NO_TEAMMATE_DATA`.
+  `teammates` makes the server return `NO_TEAMMATE_DATA`; `null` means unknown,
+  `[]` means none alive.
 - `enemies` are radar-visible enemies only. `enemy_alive_count` is the number of
   living T players (visible + unknown).
+- A failed localization is still posted: `self_x`/`self_y` are `null`,
+  `teammates`/`enemies`/`enemy_alive_count` are `null` (unknown, not zero), and
+  `locate.ok` is `false` with a reason code. The card then returns
+  `NO_POSITION` instead of guessing.
 - Radar older than 1.5 s is ignored (`NO_RADAR`).
 - Positions are Awpy/GSI world units; `area` is one of `A/B/Mid/CT` or omitted
   (then the nearest area centroid is used).
@@ -149,8 +159,10 @@ What it reads:
 - coloured teammate dots -> world position and macro area;
 - the local player position from the radar A/B labels (or GSI when spectating),
   so the map translation is updated every frame;
-- if either A/B label is missing, the card returns `NO_POSITION` instead of
-  guessing.
+- if either A/B label is missing, the capture still posts a failure frame
+  (`self_x`/`self_y` are null) and the card returns `NO_POSITION` instead of
+  guessing. The `locate.reason` is one of `labels_not_found`,
+  `scale_rejected`, `outside_grid` or `label_pair_rejected`.
 
 What it does **not** read yet:
 
@@ -161,6 +173,34 @@ What it does **not** read yet:
 The parser was validated on `data/radar_capture/ingame_mid.jpg`: one enemy on
 the T side and three teammates near mid, with `parsed_overlay3.png` showing the
 detected rings. See `requirements-radar.txt` for the optional dependencies.
+
+#### Diagnosing localization failures
+
+The old pipeline dropped failed frames, so a radar outage and a label-detection
+failure looked identical. Now every frame is posted with a `locate` block, and
+the server counts the outcomes (`/state` → `perception`). To collect failure
+screenshots:
+
+```bash
+uv run --with mss --with pillow --with numpy --with scipy \
+  python live/radar_capture.py --token change-me \
+  --debug-dir live/debug_frames
+```
+
+Then summarize plans, failure reasons, label counts, scale error and detected
+dots:
+
+```bash
+python live/diagnose_perception.py live/shadow_log.jsonl
+# optional: re-parse the saved screenshots (needs Pillow/numpy/scipy)
+uv run --with pillow --with numpy --with scipy \
+  python live/diagnose_perception.py live/shadow_log.jsonl \
+  --debug-dir live/debug_frames \
+  --config live/models/radar_config_2560x1440.json
+```
+
+Plans written before this change have no `locate` block and are counted as
+`uninstrumented`, so the first instrumented session is the baseline.
 
 ### Mid-round agent (M2: template plan)
 
@@ -318,7 +358,9 @@ Every rotation call is appended to `live/shadow_log.jsonl` (disable with
   validation failures;
 - `plan_outcome` — what the player actually did 3 s and 5 s after pressing the
   hotkey (`adopted`, `actual_action`, `actual_area`, `status`; statuses are
-  `ok`, `died`, `round_changed`, `not_live`, `no_position`).
+  `ok`, `died`, `round_changed`, `not_live`, `no_position`);
+- `perception` — a failed radar localization, at most once per reason per
+  10 s, with `reason`, `labels_found`, `scale_error_min` and `dot_counts`.
 
 Adoption means the player's area at the horizon equals the plan's target area
 (so holding and rotating are both measurable). Plans made without a usable
@@ -333,6 +375,7 @@ Review a session with:
 
 ```bash
 python live/analyze_shadow.py live/shadow_log.jsonl
+python live/diagnose_perception.py live/shadow_log.jsonl
 ```
 
 It reports advice coverage, action/confidence distributions, exact match rate,

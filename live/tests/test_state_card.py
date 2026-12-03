@@ -194,6 +194,26 @@ class StateCardTests(unittest.TestCase):
         self.assertIn("self_position_missing", card["perception"]["warnings"])
         self.assertIn("self_area_unknown", card["perception"]["warnings"])
 
+    def test_locate_failure_is_exposed(self) -> None:
+        gsi = gsi_payload()
+        gsi["player"].pop("position")
+        radar = radar_payload(with_enemies=False, with_teammates=False)
+        radar["enemies"] = None
+        radar["enemy_alive_count"] = None
+        radar["locate"] = {
+            "ok": False,
+            "reason": "labels_not_found",
+            "labels_found": 0,
+            "scale_error_min": None,
+        }
+        radar["dot_counts"] = {"enemies": 0, "teammates": 2}
+        card = build_state_card(gsi, radar, rotation())
+        perception = card["perception"]
+        self.assertEqual(perception["locate"]["reason"], "labels_not_found")
+        self.assertEqual(perception["dot_counts"]["teammates"], 2)
+        self.assertIn("radar_locate_failed:labels_not_found", perception["warnings"])
+        self.assertIn("self_position_missing", perception["warnings"])
+
 
 if __name__ == "__main__":
     unittest.main()

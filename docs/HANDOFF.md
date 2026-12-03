@@ -22,7 +22,7 @@
 2. **快反射 + 慢思考**：热键路径只读本地缓存（p95 < 1ms），LLM 在后台线程慢慢跑，失败 100% 回退模板。
 3. **不知道就不说**：没有雷达、定位失败、敌人不可见时，系统明确拒绝给转点建议，而不是猜。
 
-**下一步最重要的事**：按 [ROADMAP.md](ROADMAP.md) 从 W1.1 开始——先给雷达定位失败做埋点和分桶，再修感知；不要直接跑 M5。
+**下一步最重要的事**：W1.1 的埋点已完成（失败帧也 POST、`locate.reason`、`diagnose_perception.py`）。用 `--debug-dir` 采 1–2 局失败帧并分桶，再按原因修定位算法；不要直接跑 M5。
 
 ---
 
@@ -406,7 +406,7 @@ test_midround_server / test_analyze_shadow / test_ticker / test_hotkey
 - 没有 CI；`.github/workflows/tests.yml` 只跑标准库测试，雷达解析测试在 CI 中始终被跳过。
 - 需要手动开 4 个终端；token/模型需多处一致。
 - Tkinter 小窗没有自动化 UI 测试。
-- 雷达定位失败约 45%，且失败帧不上报；W1.1 埋点尚未实现。
+- 雷达定位失败约 45%；埋点已实现（2026-12-03），失败分桶与算法修复待采集 1–2 局。
 - 队友血量按缺失处理，`team_health_missing` 指示特征尚未实现（W2）。
 - 已完成（2026-12-03 W0）：影子日志移出版本控制、新增 CHANGELOG/版本号、打 tag `v0.4.0-alpha`、默认模型改为 `qwen2.5:1.5b`、GSI 路径更正为 `game/csgo/cfg`。
 

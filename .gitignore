@@ -62,6 +62,8 @@ live/gsi_config/*.local.cfg
 *.log
 # Personal match/shadow logs; keep a sanitized fixture in tests instead.
 live/shadow_log*.jsonl
+# Failure screenshots saved by `radar_capture.py --debug-dir`.
+live/debug_frames/
 
 # ---------------------------------------------------------------------------
 # Generated benchmark data and results

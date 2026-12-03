@@ -6,7 +6,8 @@ Pipeline:
 2. grab the calibrated radar ROI with ``mss``;
 3. ``radar_parser`` detects red enemy dots and teammate dots and converts them
    to world coordinates;
-4. POST the result to ``/radar``.
+4. POST the result to ``/radar``. Failed localizations are posted too, with
+   null self coordinates and a ``locate.reason`` for diagnosis.
 
 This module reads the screen only. It does not read game memory, inject input,
 or modify the game in any way.
@@ -49,6 +50,7 @@ PROJECT_ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
 from radar_parser import DEFAULT_CONFIG, load_config, parse_frame  # noqa: E402
+from radar_payload import build_radar_payload  # noqa: E402
 
 
 def http_json(url: str, payload: dict | None = None, timeout: float = 1.5):
@@ -165,25 +167,20 @@ def main() -> None:
             if parsed_self is not None:
                 last_self = (parsed_self["x"], parsed_self["y"])
 
-            payload = {
-                "auth": {"token": args.token},
-                "self_area": parsed_self["area"] if parsed_self else None,
-                "self_x": parsed_self["x"] if parsed_self else None,
-                "self_y": parsed_self["y"] if parsed_self else None,
-                "self_source": parsed_self["source"] if parsed_self else None,
-                "teammates": parsed["teammates"],
-                "enemies": parsed["enemies"],
-                "enemy_alive_count": parsed["enemy_alive_count"],
-                "self_spots_enemy": parsed["self_spots_enemy"],
-                "self_spot_count": 0,
-            }
+            payload = build_radar_payload(parsed, args.token)
 
+            now = time.time()
             if parsed_self is None:
-                if args.dry_run:
-                    print(json.dumps(payload, ensure_ascii=False))
-                now = time.time()
                 if now - last_print > 5.0:
-                    print("could not locate self from radar A/B labels; not posting")
+                    locate = parsed.get("locate") or {}
+                    counts = parsed.get("dot_counts") or {}
+                    print(
+                        "could not locate self from radar A/B labels "
+                        f"(reason={locate.get('reason')} "
+                        f"labels={locate.get('labels_found')} "
+                        f"dots={counts.get('enemies')}/{counts.get('teammates')}); "
+                        "posting a failure frame"
+                    )
                     if args.debug_dir is not None:
                         try:
                             from PIL import Image
@@ -195,16 +192,7 @@ def main() -> None:
                         except OSError as exc:
                             print(f"could not save debug frame: {exc}")
                     last_print = now
-            elif args.dry_run:
-                print(json.dumps(payload, ensure_ascii=False))
-            else:
-                try:
-                    http_json(f"{base}/radar", payload)
-                except (urllib.error.URLError, ConnectionError) as exc:
-                    print(f"radar POST failed: {exc}")
-
-            now = time.time()
-            if parsed_self is not None and now - last_print > 5.0:
+            elif now - last_print > 5.0:
                 print(
                     f"self=({parsed_self['x']:.0f},{parsed_self['y']:.0f}) "
                     f"source={parsed_self['source']} "
@@ -212,6 +200,14 @@ def main() -> None:
                     f"teammates={len(parsed['teammates'])}"
                 )
                 last_print = now
+
+            if args.dry_run:
+                print(json.dumps(payload, ensure_ascii=False))
+            else:
+                try:
+                    http_json(f"{base}/radar", payload)
+                except (urllib.error.URLError, ConnectionError) as exc:
+                    print(f"radar POST failed: {exc}")
 
             if args.once:
                 return

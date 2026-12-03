@@ -191,6 +191,34 @@ class MidroundServerTests(unittest.TestCase):
         self.assertEqual(context.exception.code, 403)
         context.exception.close()
 
+    def test_perception_failure_counters(self) -> None:
+        before = self.get("/state")["perception"]
+        failure = {
+            "auth": {"token": TOKEN},
+            "self_x": None,
+            "self_y": None,
+            "teammates": None,
+            "enemies": None,
+            "enemy_alive_count": None,
+            "locate": {
+                "ok": False,
+                "reason": "labels_not_found",
+                "labels_found": 0,
+                "candidates": 0,
+                "scale_error_min": None,
+                "prior_used": False,
+            },
+            "dot_counts": {"enemies": 0, "teammates": 2},
+        }
+        self.post("/radar", failure)
+        after = self.get("/state")["perception"]
+        self.assertEqual(
+            after["locate_failed_frames"], before["locate_failed_frames"] + 1
+        )
+        self.assertGreaterEqual(after["reasons"].get("labels_not_found", 0), 1)
+        self.assertFalse(after["last_locate"]["ok"])
+        self.assertEqual(after["last_locate"]["reason"], "labels_not_found")
+
     def test_plan_records_are_logged(self) -> None:
         records = [
             json.loads(line)

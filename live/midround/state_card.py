@@ -189,6 +189,13 @@ def build_state_card(
         warnings.append("no_radar")
     if radar_age_s is not None and radar_age_s > 1.5:
         warnings.append("radar_stale")
+    locate = radar_data.get("locate")
+    if isinstance(locate, Mapping) and locate.get("ok") is False:
+        reason = str(locate.get("reason") or "unknown")
+        warnings.append(f"radar_locate_failed:{reason}")
+    dot_counts = radar_data.get("dot_counts")
+    if not isinstance(dot_counts, Mapping):
+        dot_counts = None
 
     # --------------------------------------------------------------- team
     raw_teammates = radar_data.get("teammates")
@@ -384,6 +391,8 @@ def build_state_card(
             "radar_age_s": round(float(radar_age_s), 2) if radar_age_s is not None else None,
             "self_source": self_source,
             "teammates_source": "radar" if raw_teammates is not None else None,
+            "locate": dict(locate) if isinstance(locate, Mapping) else None,
+            "dot_counts": dict(dot_counts) if dot_counts is not None else None,
             "warnings": warnings,
         },
     }

@@ -4,6 +4,31 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version
 number follows PEP 440.
 
+## [Unreleased]
+
+### Added
+
+- W1.1 perception instrumentation. `radar_capture.py` now posts failed
+  localization frames instead of dropping them; the payload carries a
+  `locate` block (`ok`, `reason`, `labels_found`, `candidates`,
+  `scale_error_min`, `prior_distance`) and `dot_counts`. Reasons are
+  `labels_not_found`, `scale_rejected`, `outside_grid` and
+  `label_pair_rejected`.
+- `/state` exposes cumulative localization counters and the last `locate`
+  block; failed localizations are logged as `record_type: "perception"` at
+  most once per reason per 10 s.
+- `live/diagnose_perception.py` summarizes plans, failure reasons, label
+  counts, scale error and detected dots; it can re-parse `--debug-dir`
+  screenshots.
+- State cards expose `perception.locate` and `perception.dot_counts` and add a
+  `radar_locate_failed:<reason>` warning.
+
+### Changed
+
+- `parse_frame` returns `enemy_alive_count=None` (not `0`) when the player
+  cannot be located, so "unknown" is not mistaken for "none alive".
+- 164 tests pass (7 new).
+
 ## [0.4.0-alpha] - 2026-12-03
 
 W0 baseline freeze for the research roadmap in

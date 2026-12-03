@@ -182,27 +182,51 @@ def _grid_area(x: float, y: float, area_grid: dict | None) -> str | None:
     return area_grid["classes"][int(grid[ix, iy])]
 
 
-def solve_from_labels(
+def solve_from_labels_detailed(
     labels: list[tuple[float, float]],
     config: dict,
     area_grid: dict | None,
     prior_self: tuple[float, float] | None = None,
-) -> dict | None:
-    """Recover the player and map transform from the A/B label pixels.
+) -> tuple[dict | None, dict]:
+    """Recover the player and map transform, with a diagnostics record.
 
-    Tries both A/B assignments and keeps the one whose implied player position
-    is inside the map. If both are valid, the candidate closest to the previous
-    player position wins.
+    The diagnostics explain *why* localization failed so the live capture can
+    report a reason code instead of one opaque failure:
+
+    - ``labels_not_found``: fewer than two A/B label blobs were detected;
+    - ``scale_rejected``: the label pair implies a zoom far from calibration;
+    - ``outside_grid``: the implied player position is outside the area grid;
+    - ``area_grid_missing``: ``live/models/area_grid.npz`` could not be loaded;
+    - ``label_pair_rejected``: no candidate survived for another reason.
+
+    ``scale_error_min`` is the smallest relative scale error among the two
+    A/B assignments, which is what the 0.25 threshold is applied to.
     """
+    diagnostics: dict = {
+        "labels_found": len(labels),
+        "assignments": [],
+        "candidates": 0,
+        "scale_error_min": None,
+        "reason": None,
+        "chosen": None,
+    }
     if len(labels) < 2:
-        return None
+        diagnostics["reason"] = "labels_not_found"
+        return None, diagnostics
+    if area_grid is None:
+        diagnostics["reason"] = "area_grid_missing"
+        return None, diagnostics
+
     center = np.asarray(config["radar_center"], dtype=float)
     reflection = bool(config.get("fit", {}).get("reflection", True))
     a_world, b_world = BOMB_SITE_WORLD["A"], BOMB_SITE_WORLD["B"]
     world_delta = b_world - a_world
+    configured_scale = float(config["scale"])
 
     candidates = []
     for swapped in (False, True):
+        assignment: dict = {"swapped": swapped}
+        diagnostics["assignments"].append(assignment)
         a_pixel, b_pixel = (
             (np.asarray(labels[1], float), np.asarray(labels[0], float))
             if swapped
@@ -211,10 +235,14 @@ def solve_from_labels(
         pixel_delta = b_pixel - a_pixel
         scale = float(np.linalg.norm(pixel_delta) / np.linalg.norm(world_delta))
         if scale <= 0:
+            assignment["rejected"] = "scale"
             continue
+        scale_ratio = scale / configured_scale
+        assignment["scale_ratio"] = round(scale_ratio, 4)
         # The radar zoom is fixed; a label pair implying a very different
         # scale is a false detection (e.g. an orange UI element).
-        if abs(scale / float(config["scale"]) - 1.0) > 0.25:
+        if abs(scale_ratio - 1.0) > 0.25:
+            assignment["rejected"] = "scale"
             continue
         if reflection:
             theta = math.atan2(pixel_delta[1], pixel_delta[0]) + math.atan2(
@@ -240,16 +268,21 @@ def solve_from_labels(
         self_world = matrix.T @ ((center - translation) / scale)
         area = _grid_area(float(self_world[0]), float(self_world[1]), area_grid)
         if area is None:
+            assignment["rejected"] = "outside_grid"
             continue
         distance = (
             math.hypot(self_world[0] - prior_self[0], self_world[1] - prior_self[1])
             if prior_self is not None
             else 0.0
         )
+        assignment.update(
+            {"rejected": None, "area": area, "distance": round(distance, 1)}
+        )
         candidates.append(
             {
                 "self_world": (float(self_world[0]), float(self_world[1])),
                 "scale": scale,
+                "scale_ratio": scale_ratio,
                 "matrix": matrix,
                 "translation": translation,
                 "area": area,
@@ -257,10 +290,55 @@ def solve_from_labels(
                 "distance": distance,
             }
         )
+
+    diagnostics["candidates"] = len(candidates)
+    scale_errors = [
+        abs(record["scale_ratio"] - 1.0)
+        for record in diagnostics["assignments"]
+        if record.get("scale_ratio") is not None
+    ]
+    if scale_errors:
+        diagnostics["scale_error_min"] = round(min(scale_errors), 4)
     if not candidates:
-        return None
+        rejected = {
+            record.get("rejected")
+            for record in diagnostics["assignments"]
+            if record.get("rejected")
+        }
+        if "outside_grid" in rejected:
+            reason = "outside_grid"
+        elif "scale" in rejected:
+            reason = "scale_rejected"
+        else:
+            reason = "label_pair_rejected"
+        diagnostics["reason"] = reason
+        return None, diagnostics
+
     candidates.sort(key=lambda item: (item["distance"], item["area"] == "other"))
-    return candidates[0]
+    best = candidates[0]
+    diagnostics["chosen"] = {
+        "area": best["area"],
+        "scale_ratio": round(best["scale_ratio"], 4),
+        "distance": round(best["distance"], 1),
+        "swapped": best["swapped"],
+    }
+    return best, diagnostics
+
+
+def solve_from_labels(
+    labels: list[tuple[float, float]],
+    config: dict,
+    area_grid: dict | None,
+    prior_self: tuple[float, float] | None = None,
+) -> dict | None:
+    """Recover the player and map transform from the A/B label pixels.
+
+    Tries both A/B assignments and keeps the one whose implied player position
+    is inside the map. If both are valid, the candidate closest to the previous
+    player position wins.
+    """
+    located, _ = solve_from_labels_detailed(labels, config, area_grid, prior_self)
+    return located
 
 
 def pixel_to_world_transform(
@@ -373,20 +451,44 @@ def parse_frame(
     area_grid = load_area_grid()
     dots = detect_dots(image, config)
     warnings: list[str] = []
+    dot_counts = {
+        "enemies": len(dots["enemies"]),
+        "teammates": len(dots["teammates"]),
+    }
+    locate = {
+        "ok": True,
+        "reason": None,
+        "source": "gsi",
+        "labels_found": 0,
+        "candidates": 0,
+        "scale_error_min": None,
+        "scale_ratio": None,
+        "prior_used": prior_self is not None,
+        "prior_distance": None,
+    }
 
     located = None
     source = "gsi"
     if self_world is None or (self_world[0] == 0.0 and self_world[1] == 0.0):
         labels = detect_site_labels(image, config)
-        if len(labels) >= 2:
-            located = solve_from_labels(labels, config, area_grid, prior_self)
+        located, diagnostics = solve_from_labels_detailed(
+            labels, config, area_grid, prior_self
+        )
+        locate["labels_found"] = diagnostics["labels_found"]
+        locate["candidates"] = diagnostics["candidates"]
+        locate["scale_error_min"] = diagnostics["scale_error_min"]
         if located is not None:
             self_world = located["self_world"]
             source = "radar_labels"
+            locate["source"] = "radar_labels"
+            locate["scale_ratio"] = round(located["scale_ratio"], 4)
+            locate["prior_distance"] = round(located["distance"], 1)
         else:
+            reason = diagnostics["reason"] or "label_pair_rejected"
+            locate.update({"ok": False, "reason": reason, "source": None})
             warnings.append(
-                "Could not locate the player from the radar A/B labels; "
-                "rotation advice is withheld."
+                "Could not locate the player from the radar A/B labels "
+                f"({reason}); rotation advice is withheld."
             )
             self_world = None
 
@@ -395,10 +497,12 @@ def parse_frame(
             "enemies": [],
             "teammates": [],
             "self": None,
-            "enemy_alive_count": 0,
+            "enemy_alive_count": None,
             "self_spots_enemy": False,
             "warnings": warnings,
             "_transform": None,
+            "locate": locate,
+            "dot_counts": dot_counts,
         }
 
     def to_world(px: float, py: float) -> tuple[float, float]:
@@ -454,6 +558,8 @@ def parse_frame(
         "enemy_alive_count": enemy_alive_count,
         "self_spots_enemy": False,
         "warnings": warnings,
+        "locate": locate,
+        "dot_counts": dot_counts,
         "_transform": {
             "scale": located["scale"],
             "matrix": located["matrix"].tolist(),
