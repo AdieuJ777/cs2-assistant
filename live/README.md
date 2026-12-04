@@ -449,6 +449,33 @@ Note: advice is deduplicated per round/action every 2 s, so a long hold produces
 several overlapping 5 s outcomes. Treat records as samples, not independent
 events.
 
+## One-command launcher
+
+`python -m live.launcher` starts the server, radar capture, hotkey and ticker
+from one `config.json`:
+
+```bash
+cd cs2-assistant
+python -m live.launcher
+```
+
+- On first run it writes `config.json` from the defaults (template:
+  `config.example.json`). The token, host, port, LLM backend/model, radar and
+  hotkey settings live there; `config.json` is git-ignored.
+- It writes a token/port-matched
+  `live/gsi_config/gamestate_integration_cs2assistant.local.cfg`; copy that to
+  `<CS2>/game/csgo/cfg/` once and restart CS2.
+- It checks the port, waits for `/state`, optionally checks Ollama
+  (`127.0.0.1:11434`) and the radar heartbeat, and stops all child processes on
+  Ctrl+C.
+- Radar dependencies are optional: if `mss/pillow/numpy/scipy` are missing and
+  `uv` is installed, the launcher runs radar through
+  `uv run --with ...`; otherwise it starts the rest without radar and warns.
+
+Flags: `--dry-run` prints the commands, `--check` inspects an already running
+stack, `--server-only`, `--no-radar`, `--no-hotkey`, `--no-ticker`,
+`--config <path>`.
+
 ## Setup
 
 1. Find the CS2 cfg directory. It is usually one of:
@@ -499,7 +526,7 @@ python -m unittest discover -s live/tests -t .
 
 The tests use synthetic GSI payloads; they do not require CS2. The rotation
 tests also check that the stdlib tree traversal matches scikit-learn exactly
-(`test_tree_traversal_matches_sklearn`). Current suite: 194 tests, including
+(`test_tree_traversal_matches_sklearn`). Current suite: 204 tests, including
 the mid-round state card, route graph, candidates, plan cache, agent, validator,
 LLM planner/backends and HTTP routes; the radar parser tests and the screenshot
 integration test need Pillow/numpy/scipy and skip in the stdlib-only run. LLM

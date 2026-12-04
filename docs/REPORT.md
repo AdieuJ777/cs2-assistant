@@ -1,6 +1,6 @@
 # CS2 决策助手：研究报告（W8 草案）
 
-> 日期：2026-12-04　代码：`main`，W7 pilot + 10 场 premier 扩充完成　测试：194 项
+> 日期：2026-12-04　代码：`main`，W7 pilot + 10 场 premier 扩充完成　测试：204 项
 >
 > 这份报告回答一个问题：**只使用实战玩家能拿到的信息（GSI + 屏幕雷达 + 顶部 HUD），决策助手能做到什么程度，哪些结论有证据、哪些还没有。**
 >
@@ -184,8 +184,8 @@ W3 实现：
 
 | 来源 | 比赛 | 回合 | 决策 | 转点 |
 |---|---:|---:|---:|---:|
-| pro（HLTV 职业） | 9 | 194 | 3,792 | 858 |
-| premier（平台匹配） | 10 | 194 | 4,260 | 836 |
+| pro（HLTV 职业） | 9 | 204 | 3,792 | 858 |
+| premier（平台匹配） | 10 | 204 | 4,260 | 836 |
 | combined | 19 | 388 | 8,052 | 1,694 |
 
 premier 数据由 10 个 Dust2 zip 解析而来（`parse_premier_demos.py` + `build_event_dataset.py --source premier`）；不是 HLTV 职业赛。
@@ -194,7 +194,7 @@ premier 数据由 10 个 Dust2 zip 解析而来（`parse_premier_demos.py` + `bu
 
 | 来源 | 缺失基线 AP | 信念+缺失 AP | 行级 95% CI | 比赛级 95% CI | 比赛级 p(≤0) |
 |---|---:|---:|---|---|---:|
-| pro | 0.541 | 0.549 | [-0.0014, 0.0194] | [-0.0049, 0.0199] | 0.142 |
+| pro | 0.541 | 0.549 | [-0.0014, 0.0204] | [-0.0049, 0.0199] | 0.142 |
 | premier | 0.495 | **0.507** | [0.0003, 0.0236] | [0.0007, 0.0243] | **0.018** |
 | combined | 0.531 | **0.542** | [0.0040, 0.0199] | [0.0030, 0.0199] | **0.004** |
 
@@ -255,7 +255,8 @@ premier 数据由 10 个 Dust2 zip 解析而来（`parse_premier_demos.py` + `bu
 
 ```bash
 cd cs2-assistant
-python -m unittest discover -s live/tests -t .          # 194 tests
+python -m live.launcher                                  # one-command live stack
+python -m unittest discover -s live/tests -t .          # 204 tests
 .venv/Scripts/python.exe benchmarks/enemy_visibility/export_event_policy.py
 .venv/Scripts/python.exe benchmarks/enemy_visibility/make_splits.py
 .venv/Scripts/python.exe benchmarks/enemy_visibility/run_baselines.py

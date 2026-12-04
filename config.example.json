@@ -1,0 +1,38 @@
+{
+  "token": "change-me",
+  "host": "127.0.0.1",
+  "port": 3000,
+  "server": {
+    "llm_backend": "ollama",
+    "llm_model": "qwen2.5:1.5b",
+    "llm_url": null,
+    "llm_timeout": 10.0,
+    "spot_only": true,
+    "shadow_log": "live/shadow_log.jsonl",
+    "rotation_model": null
+  },
+  "radar": {
+    "enabled": true,
+    "interval": 0.1,
+    "debug_dir": null,
+    "config": null,
+    "hud_config": null
+  },
+  "hotkey": {
+    "enabled": true,
+    "button": "x2",
+    "key": null,
+    "debounce": 0.3
+  },
+  "ticker": {
+    "enabled": true,
+    "font_size": 28,
+    "opacity": 0.9
+  },
+  "health": {
+    "timeout_s": 10.0,
+    "check_ollama": true,
+    "check_radar": true,
+    "radar_timeout_s": 15.0
+  }
+}

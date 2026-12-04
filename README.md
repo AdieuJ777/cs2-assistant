@@ -18,22 +18,27 @@ outcome logging.
 # 1. one-time: copy the GSI config into CS2's game/csgo/cfg/ and restart CS2
 #    (token defaults to "change-me")
 
-# 2. terminal 1: server + web page
+# 2. one command: server + radar + hotkey + ticker, with health checks
 cd cs2-assistant
-python live/gsi_server.py --verbose
+python -m live.launcher
 
-# 3. terminal 2: radar capture
-uv run --with mss --with pillow --with numpy --with scipy python live/radar_capture.py
-
-# 4. open http://127.0.0.1:3000
+# 3. open http://127.0.0.1:3000
 ```
 
-`gsi_server.py` starts with the Ollama backend by default; add
-`--llm-backend none` to run the deterministic template only. The page shows
-buy/save advice during freeze time and, when the radar feed shows an enemy, the
-cached mid-round call. See [live/README.md](live/README.md) for calibration,
-endpoints and troubleshooting; the Chinese quick start is in
-[README.zh-CN.md](README.zh-CN.md). Radar dependencies are listed in
+`live.launcher` reads `config.json` (created from the defaults on first run;
+`config.example.json` is the template), starts all four processes, verifies the
+server port/health, optionally checks Ollama and the radar heartbeat, and stops
+them together on Ctrl+C. It also writes a token/port-matched
+`live/gsi_config/gamestate_integration_cs2assistant.local.cfg` for the one-time
+copy. Use `--dry-run` to print the commands, `--check` to inspect an already
+running stack, or `--server-only` to skip radar/hotkey/ticker.
+
+The manual four-terminal commands remain in
+[live/README.md](live/README.md). `gsi_server.py` uses Ollama by default; set
+`server.llm_backend` to `none` in the config for the deterministic template
+only. The page shows buy/save advice during freeze time and, when the radar feed
+shows an enemy, the cached mid-round call. The Chinese quick start is in
+[README.zh-CN.md](README.zh-CN.md); radar dependencies are in
 `requirements-radar.txt`.
 
 ## What the project set out to test
@@ -118,7 +123,7 @@ cs2-assistant/
 │   ├── midround/            # state card, routes, candidates, cache, LLM
 │   ├── models/              # rotation policy, radar configs, area grid
 │   ├── gsi_config/          # CS2 GSI config file
-│   ├── tests/               # 194 unit tests
+│   ├── tests/               # 204 unit tests
 │   └── README.md            # setup, endpoints and limitations
 ├── data/                    # generated benchmark data
 ├── results/                 # generated metrics, predictions and summaries
@@ -403,7 +408,7 @@ Limitations:
   prices are hand-written;
 - no win-rate improvement has been demonstrated.
 
-Tests: `python -m unittest discover -s live/tests -t .` — 194 tests. The vision
+Tests: `python -m unittest discover -s live/tests -t .` — 204 tests. The vision
 and screenshot tests need Pillow/numpy/scipy and skip when those packages or
 the screenshot fixtures are missing; the rest are standard-library only.
 

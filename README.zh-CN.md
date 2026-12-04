@@ -16,9 +16,9 @@
 | 雷达感知 | ✅ 可用 | 屏幕采集雷达，识别敌人红点、队友点，并用 A/B 标签反解玩家位置 |
 | 转 / 守 | 🟡 研究级 | 5 秒两阶段模型，输出 `HOLD` / `ROTATE_A/B/MID/CT` |
 | 架 | 🟡 仅有姿态 | 输出 `posture: HOLD_ANGLE`，尚未建模具体架枪角度 |
-| 中期指令 | 🟡 可用/验证中 | `live/midround/` 状态卡 → 合法候选 → 模板计划；可选 LLM 只在候选内选择 |
+| 中期指令 | 🟡 可用/验证中 | `live/midround/` 状态卡 → 合法候选 → 模板计划；可选 LLM 只改写解释，不改变选择 |
 | Shadow 评估 | ✅ 可用 | 建议/计划 3–5 秒后回填实际动作，可算一致率、误转/漏转、采纳率 |
-| LLM | 🟡 候选内选择（可关闭） | 不做数值推断或自由动作选择；经济/动作实验均明显弱于树模型 |
+| LLM | 🟡 只写解释（可关闭） | 不做数值推断、选择或 call；经济/动作实验均明显弱于树模型 |
 
 ---
 
@@ -44,7 +44,18 @@ copy "C:\Users\22896\Desktop\TAGNet-CS2-main\cs2-assistant\live\gsi_config\games
 
 > 如果使用自定义 token，必须同时修改三处：安装后的 GSI cfg、服务端 `--token`、采集端 `--token`。三者不一致会返回 403 或页面空白。
 
-### 2. 启动服务端
+### 2. 一键启动
+
+```powershell
+cd C:\Users\22896\Desktop\TAGNet-CS2-main\cs2-assistant
+python -m live.launcher
+```
+
+第一次运行会生成 `config.json`（模板见 `config.example.json`），自动拉起服务端、雷达采集、热键和置顶小窗，并检查端口、服务健康、Ollama 和雷达心跳；Ctrl+C 会一起停止。它还会生成 token/端口一致的 `live/gsi_config/gamestate_integration_cs2assistant.local.cfg`，只需复制到 CS2 的 cfg 目录。
+
+常用参数：`--dry-run` 只打印命令；`--check` 检查已在运行的链路；`--server-only` 只启动服务端。
+
+### 3. 手动启动服务端（可选）
 
 ```powershell
 cd C:\Users\22896\Desktop\TAGNet-CS2-main\cs2-assistant
@@ -58,7 +69,7 @@ Rotation model loaded: ...\live\models\rotation_policy.json
 GSI listener: http://127.0.0.1:3000
 ```
 
-### 3. 启动雷达采集（第二个终端）
+### 4. 手动启动雷达采集（可选，第二个终端）
 
 ```powershell
 cd C:\Users\22896\Desktop\TAGNet-CS2-main\cs2-assistant
@@ -73,7 +84,7 @@ uv run --with mss --with pillow --with numpy --with scipy python live/radar_capt
 self=(80,1372) source=radar_labels enemies=1 teammates=2
 ```
 
-### 4. 打开页面
+### 5. 打开页面
 
 ```text
 http://127.0.0.1:3000
@@ -230,7 +241,7 @@ python live/analyze_shadow.py live/shadow_log.jsonl
 python -m unittest discover -s live/tests -t .
 ```
 
-- 194 项 live 测试
+- 204 项 live 测试
 - 其中视觉/截图相关测试需要 `pillow / numpy / scipy` 和截图 fixture；缺少时自动跳过，其余测试只用标准库
 
 单独运行雷达测试：

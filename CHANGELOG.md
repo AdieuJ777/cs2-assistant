@@ -19,6 +19,12 @@ number follows PEP 440.
 
 ### Added
 
+- One-command launcher (`live/launcher.py`, `python -m live.launcher`): reads
+  `config.json` (template `config.example.json`), starts server/radar/hotkey/
+  ticker, checks the port, `/state`, Ollama and radar heartbeat, writes a
+  token/port-matched local GSI cfg, uses `uv run --with ...` for radar when its
+  dependencies are missing, and stops the process tree on Ctrl+C. `--dry-run`,
+  `--check`, `--server-only`, `--no-radar/hotkey/ticker`.
 - W8 report draft `docs/REPORT.md`: problem, system, RQ1–RQ4 evidence, baseline,
   calibration/cost and belief tables, limitations and reproduction commands.
   W5/W1.3/W7 follow-up sections are explicitly marked unverified.
@@ -106,7 +112,7 @@ number follows PEP 440.
   `enemy_alive_count` is `null` unless a separate source (HUD) supplies it and
   teammate health is `null`. The state card marks health as missing unless
   `team_health_measured` is true.
-- 194 tests pass (37 new).
+- 204 tests pass (47 new).
 
 ## [0.4.0-alpha] - 2026-12-03
 

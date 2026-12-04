@@ -55,6 +55,8 @@ desktop.ini
 
 # Keep the GSI template, but never commit a personal config with a real token.
 live/gsi_config/*.local.cfg
+# Launcher config contains a local token; use config.example.json as the template.
+config.json
 
 # ---------------------------------------------------------------------------
 # Runtime artifacts

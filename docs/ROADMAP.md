@@ -4,7 +4,7 @@
 >
 > 与 [HANDOFF.md](HANDOFF.md) 的分工：HANDOFF 讲"是什么、为什么这么设计、怎么迁移"；本文只讲"研究问题、排期、依赖、验收、裁剪线"。
 >
-> 最后更新：2026-12-03　基线：`v0.4.0-alpha`（W0）　测试：194 项通过
+> 最后更新：2026-12-03　基线：`v0.4.0-alpha`（W0）　测试：204 项通过
 
 ---
 
@@ -214,7 +214,7 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 - [x] 影子日志新增 `decision_reason`（spot / no_spot / abstain / hold）
 - [x] 新增单测覆盖三个门限
 
-**状态（2026-12-03）**：门限逻辑已实现（`live/decision_gate.py`），默认 `--spot-only`，可 `--no-spot-only` 关闭；`--abstain-low/--abstain-high`、`--hysteresis`、`--advice-ttl` 可配。线上 `newly_visible_count` 以 2 秒冷却近似训练侧的 spot cooldown；滞回只统计 spot 帧，避免 10 Hz 刷新把切换时间压到 200 ms。`decision_reason` 取值：`spot / hold / model / no_spot / spot_hold / abstain / hysteresis / invalid_input`。非调用帧以 `record_type: rotation_gate` 低速率记录（每原因每 10 秒最多一条），`analyze_shadow.py` 新增 gate 原因分布和“每回合建议切换次数”。12 项门限单测，总测试 194。
+**状态（2026-12-03）**：门限逻辑已实现（`live/decision_gate.py`），默认 `--spot-only`，可 `--no-spot-only` 关闭；`--abstain-low/--abstain-high`、`--hysteresis`、`--advice-ttl` 可配。线上 `newly_visible_count` 以 2 秒冷却近似训练侧的 spot cooldown；滞回只统计 spot 帧，避免 10 Hz 刷新把切换时间压到 200 ms。`decision_reason` 取值：`spot / hold / model / no_spot / spot_hold / abstain / hysteresis / invalid_input`。非调用帧以 `record_type: rotation_gate` 低速率记录（每原因每 10 秒最多一条），`analyze_shadow.py` 新增 gate 原因分布和“每回合建议切换次数”。12 项门限单测，总测试 204。
 
 旧影子日志（W3 之前）的每回合建议切换：max 9、mean 4.4；W3 后的目标 ≤2，需新一轮影子局验证——因此最后一项仍未勾选。
 
@@ -353,8 +353,8 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 
 | 来源 | 比赛 | 回合 | 决策 | 转点 | 文件 |
 |---|---:|---:|---:|---:|---|
-| pro（HLTV 职业） | 9 | 194 | 3,792 | 858 | `event_decisions_5s_belief.parquet` |
-| premier（平台匹配） | 10 | 194 | 4,260 | 836 | `event_decisions_5s_premier.parquet` |
+| pro（HLTV 职业） | 9 | 204 | 3,792 | 858 | `event_decisions_5s_belief.parquet` |
+| premier（平台匹配） | 10 | 204 | 4,260 | 836 | `event_decisions_5s_premier.parquet` |
 | combined | 19 | 388 | 8,052 | 1,694 | `event_decisions_5s_combined.parquet` |
 
 premier 数据由 `parse_premier_demos.py`（只写 rounds/ticks/smokes/infernos）+ `build_event_dataset.py --parsed-root ... --source premier --belief` 构建；10 场全部解析成功，17–23 回合/场。
@@ -363,7 +363,7 @@ premier 数据由 `parse_premier_demos.py`（只写 rounds/ticks/smokes/infernos
 
 | 来源 | 缺失基线 AP | 信念+缺失 AP | 行级 95% CI | 比赛级 95% CI | 比赛级 p(≤0) |
 |---|---:|---:|---|---|---:|
-| pro | 0.541 | 0.549 | [-0.0014, 0.0194] | [-0.0049, 0.0199] | 0.142 |
+| pro | 0.541 | 0.549 | [-0.0014, 0.0204] | [-0.0049, 0.0199] | 0.142 |
 | premier | 0.495 | **0.507** | [0.0003, 0.0236] | [0.0007, 0.0243] | **0.018** |
 | combined | 0.531 | **0.542** | [0.0040, 0.0199] | [0.0030, 0.0199] | **0.004** |
 
@@ -423,11 +423,20 @@ premier 数据由 `parse_premier_demos.py`（只写 rounds/ticks/smokes/infernos
 `python -m live.launcher`：读 `config.json`，拉起 server/radar/hotkey/ticker，做端口、雷达心跳、Ollama 连通性检查。
 优先级低于 W1–W4，可在写报告前集中做一次。
 
+**状态（2026-12-04）**：已完成最小可用版本（`live/launcher.py`，10 项启动器单测）。支持：
+- 首次运行生成 `config.json`（模板 `config.example.json`，token 不再多处手填）；
+- 生成 token/端口一致的 local GSI cfg；
+- 启动前检查端口、`/state` 健康；可选检查 Ollama 与雷达心跳；
+- 雷达依赖缺失时自动用 `uv run --with ...`，无 uv 则跳过雷达并警告；
+- Ctrl+C / 关键进程退出时按进程树停止全部子进程；
+- `--dry-run`、`--check`、`--server-only`、`--no-radar/hotkey/ticker`。
+未做：Windows 服务/开机自启、进程自动重启、日志分文件。
+
 ### C · CI 与打包（0.5 人日）
 
 全量测试（含 radar 依赖）+ ruff + `pyproject.toml`。
 
-**状态（2026-12-03）**：CI 已增加 `radar` job，安装 `requirements-radar.txt` 后跑全量 194 项测试，雷达解析/HUD 截图不再在 CI 中跳过。ruff 与 `pyproject.toml` 尚未接入（现有代码未做全库 lint，贸然接入会让 CI 变红）。
+**状态（2026-12-03）**：CI 已增加 `radar` job，安装 `requirements-radar.txt` 后跑全量 204 项测试，雷达解析/HUD 截图不再在 CI 中跳过。ruff 与 `pyproject.toml` 尚未接入（现有代码未做全库 lint，贸然接入会让 CI 变红）。
 
 ### D · `.dem` 数据扩充（3 人日）
 
@@ -496,7 +505,7 @@ W4 ──► W7 ─────────────────────�
 ```text
 第 1 步（10 分钟）
   git clone → python -m unittest discover -s live/tests -t .
-  期望 194 项通过；不通过先修环境，不要改代码。
+  期望 204 项通过；不通过先修环境，不要改代码。
 
 第 2 步（30 分钟）
   读 docs/HANDOFF.md §0 §3 §7
