@@ -1,5 +1,7 @@
 # CS2 决策助手项目总结
 
+> **历史文档（2026-10-22 快照）。** 当前研究结论见 [REPORT.md](REPORT.md)，排期/状态见 [ROADMAP.md](ROADMAP.md)，交接见 [HANDOFF.md](HANDOFF.md)。
+>
 > 截至 2026-10-22 的阶段快照。本文档总结项目从 TAGNet 论文出发，到实验与 live v1 的阶段、成果、结论和下一步。
 > 2026-10-23 之后新增的雷达感知、中期指令和 LLM 候选选择，以 [PROJECT_SUMMARY_2.md](PROJECT_SUMMARY_2.md) 和 [live/README.md](../live/README.md) 为准。
 

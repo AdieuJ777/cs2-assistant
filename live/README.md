@@ -548,8 +548,9 @@ tests use a fake backend, so they do not need Ollama.
   stays at `NO_RADAR`; this is a hard safety rule, not a bug.
 - The rotation policy is trained on 9 professional demos and a 2D geometry
   proxy; it has not been validated in live ranked play.
-- At the 0.6 operating point the 5 s policy has ~0.54 rotation precision,
-  ~0.66 recall and ~16% false-rotation rate on out-of-fold event rows. That is
+- Artifact v3 uses Platt calibration and a cost-optimal threshold (0.29); the
+  fixed-split report at cost ratio 2 gives ~0.50 rotation precision, ~0.73
+  recall, ~21% false-rotation and ~27% missed-rotation on test rows. That is
   research-grade, not a finished product.
 - No teammate economy, enemy economy, kill feed or voice comms.
 - Enemy prior is low-confidence and can be wrong.
@@ -568,7 +569,7 @@ tests use a fake backend, so they do not need Ollama.
   The A/B-label transform derives rotation, but calibration currently assumes
   a fixed radar.
 - Parse teammate health from the HUD health bars; enemy alive counts are done.
-- Choose a cost-sensitive stage-1 threshold instead of the fixed 0.6.
+- Validate the calibrated threshold (artifact 0.29, fixed-split 0.33) and the
+  resulting false-rotation rate in a real shadow session.
 - Add post-plant timing and bomb-site context to the rotation state.
-- Add a grounded explanation from the LLM after the deterministic
-  recommendation is fixed.
+- Improve the LLM explanation grounding (it already only rewrites the reason).

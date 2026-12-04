@@ -101,36 +101,49 @@ cs2-assistant/
 │   └── enemy_visibility/
 │       ├── visibility.py       # FOV + LOS + smoke proxy
 │       ├── build_dataset.py    # fixed-snapshot v1
-│       ├── build_event_dataset.py  # event-driven v2 (3 s / 5 s)
+│       ├── build_event_dataset.py  # event-driven v2 (3 s / 5 s; --belief)
+│       ├── parse_premier_demos.py  # premier zip -> parsed tables
 │       ├── run_enemy_features.py   # fixed-snapshot baseline
 │       ├── run_event_policy.py # base vs +radar on spot events
 │       ├── run_controls.py     # permutation / noise controls
 │       ├── audit_labels.py     # rotation vs reposition audit
+│       ├── make_splits.py      # fixed match split + hashes (W4)
+│       ├── run_baselines.py    # single/two-stage/missing baseline table
+│       ├── run_calibration.py  # Platt/isotonic + cost threshold (W6)
+│       ├── run_belief_ablation.py  # belief-state ablation (W7)
 │       ├── export_event_policy.py  # export live artifact
 │       └── README.md
 ├── live/                    # GSI server + radar + mid-round agent
+│   ├── launcher.py          # one-command stack from config.json
 │   ├── advisor.py           # deterministic freeze-time rules
 │   ├── gsi_server.py        # GSI + /radar + page + shadow log
+│   ├── decision_gate.py     # spot-only / abstain / hysteresis (W3)
+│   ├── hud_alive.py         # top-HUD team alive counts (W1.2)
 │   ├── area_lookup.py       # stdlib world -> macro area
-│   ├── rotation_policy.py   # stdlib inference for the exported model
+│   ├── rotation_policy.py   # stdlib inference + Platt calibration
 │   ├── radar_calibrate.py   # screenshot -> world transform
 │   ├── radar_parser.py      # radar dots + A/B label localization
+│   ├── radar_payload.py     # radar payload contract
 │   ├── radar_capture.py     # mss screen capture -> /radar
+│   ├── diagnose_perception.py  # localization failure buckets
 │   ├── build_area_grid.py   # world position -> macro area grid
 │   ├── analyze_shadow.py    # advice/plan/outcome metrics
 │   ├── compare_live_features.py  # live vs training feature drift
 │   ├── demo_radar_feeder.py # end-to-end demo replay
 │   ├── midround/            # state card, routes, candidates, cache, LLM
-│   ├── models/              # rotation policy, radar configs, area grid
+│   ├── models/              # policy, radar/HUD configs, area grid
 │   ├── gsi_config/          # CS2 GSI config file
 │   ├── tests/               # 204 unit tests
 │   └── README.md            # setup, endpoints and limitations
 ├── data/                    # generated benchmark data
 ├── results/                 # generated metrics, predictions and summaries
+├── config.example.json      # launcher template; config.json is local only
 ├── docs/                    # project documentation (see docs/README.md)
-│   ├── HANDOFF.md           # migration / handoff context
-│   ├── PROJECT_SUMMARY.md   # phase history and experiment conclusions
-│   ├── PROJECT_SUMMARY_2.md # current feature/status summary
+│   ├── HANDOFF.md           # migration / handoff context (current)
+│   ├── ROADMAP.md           # W0-W8 schedule and status (current)
+│   ├── REPORT.md            # W8 research report draft
+│   ├── PROJECT_SUMMARY.md   # historical phase notes
+│   ├── PROJECT_SUMMARY_2.md # historical feature summary
 │   ├── MIDROUND_AGENT_DESIGN.md
 │   └── MIDROUND_AGENT_IMPLEMENTATION_PLAN.md
 ├── README.zh-CN.md          # Chinese quick start
@@ -154,6 +167,21 @@ python benchmarks/enemy_visibility/build_event_dataset.py --horizon-seconds 5
 python benchmarks/enemy_visibility/run_event_policy.py \
   --data data/enemy_visibility/event_decisions_5s.parquet \
   --output results/enemy_visibility/event_policy_5s.json
+
+# W4 fixed-split baselines, W6 calibration, W7 belief ablation
+python benchmarks/enemy_visibility/make_splits.py
+python benchmarks/enemy_visibility/run_baselines.py
+python benchmarks/enemy_visibility/run_calibration.py
+python benchmarks/enemy_visibility/run_belief_ablation.py
+
+# premier Dust2 expansion: extract the _de_dust2 zips into ../demos/premier_dem first
+uv run --with awpy==2.0.2 --with pandas --with pyarrow \
+  python benchmarks/enemy_visibility/parse_premier_demos.py \
+  --demo-dir ../demos/premier_dem \
+  --output-root ../TAGNet-CS2-main/data/parsed_premier
+python benchmarks/enemy_visibility/build_event_dataset.py \
+  --parsed-root ../TAGNet-CS2-main/data/parsed_premier \
+  --source premier --horizon-seconds 5 --belief --suffix _5s_premier
 ```
 
 The scripts read the processed TAGNet data from
@@ -310,18 +338,17 @@ a place in the product.
 3. **Spot-event gating is implemented** (default `--spot-only`, abstain band,
    two-spot hysteresis, 5 s TTL). Validate the per-round switch count in a new
    shadow session with `analyze_shadow.py`.
-4. **Cost-sensitive stage-1 threshold.** After the input fixes, choose the
-   operating point from the cost of a false vs a missed rotation instead of a
-   fixed 0.6.
+4. **Calibration and cost threshold are implemented** (artifact v3: Platt +
+   threshold 0.29 by OOF cost model). Validate the resulting false-rotation
+   rate in a new shadow session; the fixed-split report used 0.33.
 5. **Improve visibility fidelity.** Add molotov/incendiary occlusion, radar dot
    persistence after sight is lost, and a height-aware LOS if possible.
 6. **Grounding variant + human review.** Require at least two concrete card
    facts and the model probability in each explanation; have a player rate the
    20 rows in `human_review_explanations.csv` against the template.
-7. If the grounded LLM beats the template on usefulness, the product
-   architecture is: statistical model → recommendation; LLM → explanation /
-   interaction. If not, use the template and keep the LLM for free-form
-   questions / post-round review.
+7. The LLM is now explanation-only. A grounded variant and human usefulness
+   review remain; if the grounded LLM does not beat the template, keep the
+   template and use the LLM only for free-form questions / post-round review.
 8. Collect GSI logs from the user's own matches for an individual buy/save
    benchmark (GSI gives exact self money/weapons/utility).
 9. Validate the rotating-radar and HUD-scale paths in a full live session; the

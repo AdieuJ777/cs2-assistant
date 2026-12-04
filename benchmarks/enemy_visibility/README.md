@@ -241,7 +241,9 @@ Current pilot results (3,792 rows / 9 matches; test = 2 matches / 665 rows /
 | two-stage, missing-aware (live) | 0.565 | 0.845 | 0.161 | 0.181 | 0.544 | 0.660 | 0.833 | 0.973 |
 
 The test split has only two matches; row-bootstrap CIs are reported but ignore
-match clustering. Re-run both scripts after the `.dem` expansion (parallel D).
+match clustering. This table is pro-only. Ten premier demos are parsed as a
+separate dataset (see W7 below) and are not mixed into this fixed split; re-run
+both scripts when more pro Dust2 demos are available.
 
 ## W6: calibration and cost-sensitive threshold
 

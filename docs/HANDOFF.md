@@ -4,8 +4,8 @@
 >
 > 本文是"交接文档"，不是用户手册。用户手册见 `../README.md`、`../README.zh-CN.md`、`../live/README.md`；阶段总结见 `PROJECT_SUMMARY.md`、`PROJECT_SUMMARY_2.md`；实现规划见 `MIDROUND_AGENT_IMPLEMENTATION_PLAN.md`。
 
-最后更新：2026-12-03
-代码状态：`main` 分支，tag = `v0.4.0-alpha`（W0 冻结），204 项测试通过。
+最后更新：2026-12-04
+代码状态：`main` 分支，tag = `v0.4.0-alpha`（W0 冻结），204 项测试通过；W0–W8 中可离线完成的部分与并行 A/B/C 已实现，W1.3/W5 需要真实对局。
 排期与验收标准见 [ROADMAP.md](ROADMAP.md)。
 
 ---
@@ -18,7 +18,7 @@
 
 **技术上最值得说的三件事**：
 
-1. **分层而不是让 LLM 全权决策**：统计模型/规则负责推断，LLM 只在合法候选里做受限选择与措辞。
+1. **分层而不是让 LLM 全权决策**：统计模型/规则负责推断与选择，LLM 只改写理由。
 2. **快反射 + 慢思考**：热键路径只读本地缓存（p95 < 1ms），LLM 在后台线程慢慢跑，失败 100% 回退模板。
 3. **不知道就不说**：没有雷达、定位失败、敌人不可见时，系统明确拒绝给转点建议，而不是猜。
 
@@ -34,7 +34,7 @@ C:\Users\22896\Desktop\TAGNet-CS2-main\
 ├── TAGNet-CS2-main\        ← 上游论文仓库（TAGNet 官方代码，只读参考）
 ├── STP-Agent-Framework-main\  ← LLM agent 框架（早期实验用，live 不依赖）
 ├── CounterStrike-1K-main\  ← 早期参考仓库
-├── demos\                  ← 9 场 HLTV Dust2 demo（约 3.5 GB，不要提交）
+├── demos\                  ← 9 场 HLTV .dem + 10 场 premier Dust2 zip + 11 个非 Dust2 zip（约 6.5 GB，不要提交）
 └── *.jpg                   ← 临时截图
 ```
 
@@ -52,18 +52,23 @@ cs2-assistant/
 ├── results/                # 已提交的实验结果 JSON/CSV（约 424 KB）
 ├── docs/                   # 项目文档（本文件所在目录，索引见 docs/README.md）
 ├── live/                   # ★ 实时系统，当前工作重心
+│   ├── launcher.py         # 一键启动：config.json + 四进程 + 健康检查
 │   ├── gsi_server.py       # HTTP 服务端（GSI 接收 + 网页 + /plan + /agent/*）
 │   ├── advisor.py          # 买/保规则引擎
-│   ├── rotation_policy.py  # 两阶段 RF 纯 Python 推理 + 实时特征构造
+│   ├── decision_gate.py    # spot-only / 弃权 / 滞回 / TTL
+│   ├── hud_alive.py        # 顶部 HUD 存活计数
+│   ├── rotation_policy.py  # 两阶段 RF 纯 Python 推理 + Platt 校准
 │   ├── radar_parser.py     # 雷达截图 → 红点/队友/A/B 标签 → 世界坐标
+│   ├── radar_payload.py    # /radar payload 契约
 │   ├── radar_capture.py    # mss 截屏循环，POST /radar
 │   ├── radar_calibrate.py  # 雷达 ROI 标定
 │   ├── area_lookup.py      # 世界坐标 → A/B/Mid/CT
 │   ├── build_area_grid.py  # 从 demo 重建区域网格
+│   ├── diagnose_perception.py # 定位失败分桶
 │   ├── demo_radar_feeder.py# 无游戏时回放 demo 喂数据
 │   ├── analyze_shadow.py   # shadow 日志评估
 │   ├── midround/           # ★ 中期指令 Agent（M1–M4）
-│   ├── models/             # 模型与标定 JSON
+│   ├── models/             # 模型、雷达/HUD 标定 JSON
 │   └── tests/              # 204 项单测
 └── requirements*.txt
 ```
@@ -76,7 +81,7 @@ cs2-assistant/
 | `route_graph.py` | Dust2 CT 拓扑；Dijkstra；safe/fast 两种路线；风险惩罚 |
 | `candidate_builder.py` | 状态卡 → 2–4 条合法候选；排序；grounded facts；合法性校验 |
 | `plan_cache.py` | 状态指纹、2s 新鲜期、4s 上限、线程安全 |
-| `agent.py` | 快循环 + 后台 LLM 慢循环；热键只读缓存；3s/5s 结果回填 |
+| `agent.py` | 快循环 + 后台 LLM 慢循环；LLM 只改写理由，选择/call 由内核固定；3s/5s 结果回填 |
 | `validator.py` | LLM 输出硬校验（id、长度、事实子集、区域、禁用措辞） |
 | `llm_planner.py` | prompt、Ollama / OpenAI 兼容后端、超时重试 |
 | `logging.py` | `plan` / `plan_llm` / `plan_outcome` JSONL 日志 |
@@ -105,7 +110,7 @@ cs2-assistant/
 GSI + 屏幕雷达
    ├─ 买/保：规则引擎（GSI 足够）
    ├─ 转/守：两阶段随机森林（需要雷达）
-   └─ 中期指令：状态卡 → 候选 → 缓存 → LLM 受限选择/措辞
+   └─ 中期指令：状态卡 → 候选 → 内核选择/缓存 → LLM 只改写理由
 ```
 
 用户交互：一个置顶小窗 + 一个全局热键。按热键，100ms 内出一句话。
@@ -279,7 +284,18 @@ LLM 结果回填使用去掉 `time_bucket` 的 `state_key`，避免周期性失�
 | LLM 实验脚本 | `pydantic jsonschema openai`（`requirements-llm.txt`，live 不需要） |
 | LLM 运行时 | 不需要 Python 包；用 `urllib` 直连 Ollama / OpenAI 兼容接口 |
 
-### 5.3 四个进程（当前形态）
+### 5.3 启动方式
+
+推荐一键启动（读 `config.json`，自动拉起四个进程并检查健康）：
+
+```bash
+cd cs2-assistant
+python -m live.launcher
+```
+
+`config.json` 首次运行自动生成（模板 `config.example.json`），token 只填这一处；launcher 会写一份 token/端口一致的 local GSI cfg。雷达依赖缺失时自动走 `uv run --with ...`；`--dry-run`、`--check`、`--server-only` 可用。
+
+手动四终端（fallback）：
 
 ```bash
 # 0. 预热模型（避免首次冷启动 12–28 秒）
@@ -300,7 +316,7 @@ python -m live.midround.hotkey --button x2 --token change-me
 python -m live.midround.ticker --token change-me
 ```
 
-token 必须与 GSI cfg 中的 `auth.token` 一致（当前机器的 cfg 是 `change-me`）。
+手动模式下 token 必须与 GSI cfg 中的 `auth.token` 一致；使用 launcher 时由 `config.json` 统一生成。
 
 ### 5.4 HTTP 接口
 
@@ -348,13 +364,14 @@ test_state_card / test_route_graph / test_candidate_builder
 test_plan_cache / test_midround_agent / test_validator / test_llm_planner
 test_llm_backends / test_midround_llm_agent / test_plan_outcomes
 test_midround_server / test_analyze_shadow / test_ticker / test_hotkey
+test_decision_gate / test_hud_alive / test_eval_metrics / test_launcher
 ```
 
 ---
 
 ## 7. 当前实测结果（重要：样本很小）
 
-### 7.1 离线基准（样本充分，结论可靠）
+### 7.1 离线基准（pilot：9 场职业 + 10 场 premier）
 
 | 任务 | 最佳方法 | 数字 |
 |---|---|---|
@@ -366,6 +383,9 @@ test_midround_server / test_analyze_shadow / test_ticker / test_hotkey
 | 两阶段 | Stage 2 目的地 | 92.1% Acc / Top-2 99.4% |
 | 事件驱动数据集 | 敌人信息 | Stage-1 AP 0.478 → 0.547 |
 | 缺失感知重训（W2） | 5 折 GroupKFold | Stage-1 AP 0.563 完整 / 0.561 线上缺失；Stage-2 Top-1 0.846 |
+| 固定切分基线（W4，pro） | 两阶段 RF | AP 0.564 / AUC 0.848 / ECE 0.184；Stage-2 Top-1 0.840 |
+| Platt 校准（W6） | 验证集拟合 / 测试集评估 | ECE 0.185 → 0.039；Brier 0.162 → 0.127；阈值 0.33（OOF 部署 0.29） |
+| 信念状态（W7） | 5 折 GroupKFold | pro +0.9 AP（CI 跨 0）；premier +1.2 AP（p=0.018）；combined +1.2 AP（p=0.004） |
 
 ### 7.2 实时 shadow（424 条，约 5 分钟 / 4 回合，2026-10-23）
 
@@ -376,7 +396,7 @@ test_midround_server / test_analyze_shadow / test_ticker / test_hotkey
 | 漏转率 | 0.605 | 同上 |
 | 中期计划 | 51 条，全部 `template` | LLM 未成功 |
 | 其中 WAIT | 36 条 | 23 条无雷达/定位，13 条无可见敌人 |
-| LLM 调用 | 0/13 成功，全部 5s 超时 | 8B 在游戏负载下太慢 |
+| LLM 调用 | 0/13 成功，全部 5s 超时 | 历史结果；LLM 现已降为只写解释 |
 | 可评估采纳样本 | 4 条（全 HOLD） | 无转点样本，不能评估 |
 
 ### 7.3 性能
@@ -384,7 +404,7 @@ test_midround_server / test_analyze_shadow / test_ticker / test_hotkey
 - 热键路径 p95 < 1ms（本地测量）
 - 8B 模型：冷启动 ~28s，预热后 ~3s
 - 1.5B 模型：冷启动 ~12s，预热后 ~0.7–1.1s
-- 1.5B 决策倾向：明显保守，多次无视内核 `ROTATE_B` 首选而选 `HOLD`/`fallback`
+- 1.5B 只用于解释理由，不再影响选择；`reason_short` 失败时回退模板
 
 ---
 
@@ -404,11 +424,11 @@ test_midround_server / test_analyze_shadow / test_ticker / test_hotkey
 
 ### 发布前已知的工程债
 
-- 没有 CI；`.github/workflows/tests.yml` 只跑标准库测试，雷达解析测试在 CI 中始终被跳过。
-- 需要手动开 4 个终端；token/模型需多处一致。
+- CI 已有 stdlib 与 radar 两个 job，全量 204 项测试会跑；ruff 与 `pyproject.toml` 尚未接入。
+- 一键启动已可用（`python -m live.launcher`）；手动四终端仍保留为 fallback。
 - Tkinter 小窗没有自动化 UI 测试。
 - 雷达定位失败约 45%；埋点已实现（2026-12-03），失败分桶与算法修复待采集 1–2 局。
-- 队友血量按缺失处理；`team_health_missing` 指示已实现（artifact v2），HUD 上的队友血条可见但尚未解析。
+- 队友血量按缺失处理；`team_health_missing` 指示已实现（artifact v3），HUD 上的队友血条可见但尚未解析。
 - HUD 存活计数只在 1280×960 / 2560×1440 + 默认 HUD 缩放下标定；换分辨率或缩放需重标 `hud_alive_*.json`。
 - 已完成（2026-12-03 W0）：影子日志移出版本控制、新增 CHANGELOG/版本号、打 tag `v0.4.0-alpha`、默认模型改为 `qwen2.5:1.5b`、GSI 路径更正为 `game/csgo/cfg`。
 
@@ -427,7 +447,7 @@ live/models/              必须完整：rotation_policy.json、area_grid.json�
 ```
 
 **不要带**：
-- `demos/`（3.5 GB，可重新下载）
+- `demos/`（约 6.5 GB，可重新下载）
 - `.venv/`
 - `__pycache__/`
 - 个人 `shadow_log*.jsonl`（除非要做延续分析）
@@ -439,10 +459,10 @@ live/models/              必须完整：rotation_policy.json、area_grid.json�
 - [ ] `pip install -r requirements-radar.txt`（雷达需要）
 - [ ] 如要做离线基准：`pip install -r requirements.txt`
 - [ ] 安装 Ollama 并 `ollama pull qwen2.5:1.5b`（或想要的模型）
-- [ ] 找到 CS2 安装目录，把 `live/gsi_config/gamestate_integration_cs2assistant.cfg` 复制到 `game/csgo/cfg/`
-- [ ] 修改 cfg 中的 token（默认 `change-me`），**重启 CS2**
 - [ ] 运行测试：`python -m unittest discover -s live/tests -t .` → 应 204 项通过
-- [ ] 启动服务端，浏览器打开 `http://127.0.0.1:3000`，确认页面正常
+- [ ] 运行 `python -m live.launcher`：首次生成 `config.json` 和 token/端口一致的 `live/gsi_config/gamestate_integration_cs2assistant.local.cfg`
+- [ ] 把该 local cfg 复制到 CS2 的 `game/csgo/cfg/`，**重启 CS2**（token 默认 `change-me`）
+- [ ] 浏览器打开 `http://127.0.0.1:3000`，确认页面正常；`python -m live.launcher --check` 可检查链路
 - [ ] 启动雷达采集，确认打印的 config 与屏幕分辨率匹配
 - [ ] 进一张 Dust2 CT 对局，确认 `/state` 返回 `connected: true`
 - [ ] 确认转点卡片不是 `NO_POSITION` / `NO_RADAR`
@@ -495,7 +515,7 @@ uv run --with numpy --with pandas --with pyarrow \
    - 动作选择：LLM 37% vs RF 82%，且 LLM 从不 HOLD
    - 解释层：LLM 100% 不篡改推荐，但 8% 编数字
 
-   结论直接决定了架构：LLM 不负责推断，只负责在候选内选择与措辞。
+   结论直接决定了架构：LLM 不负责推断或选择，只负责改写解释理由。
 
 2. **发现并修正了论文复现中的问题**
    - 论文 GRU/上下文模块实际未参与训练
@@ -538,7 +558,7 @@ uv run --with numpy --with pandas --with pyarrow \
 
 ### 10.5 简历条目草稿
 
-> **CS2 实时决策助手（个人项目）** — 从 TAGNet 论文出发，构建 Dust2 CT 的实时决策系统。通过三组对照实验证明 LLM 不适合数值推断（35% vs 树模型 74%），据此设计"内核推断 + LLM 受限选择"的分层架构；实现 GSI + 屏幕雷达感知、两阶段随机森林（Stage-2 92.1%）、纯 Python 推理、模板/LLM 双路计划缓存（热键 p95 < 1ms）与结果回填评估；204 项测试，全程只读不注入。
+> **CS2 实时决策助手（个人项目）** — 从 TAGNet 论文出发，构建 Dust2 CT 的实时决策系统。通过三组对照实验证明 LLM 不适合数值推断（35% vs 树模型 74%），据此设计"内核推断/选择 + LLM 只写解释"的分层架构；实现 GSI + 屏幕雷达 + 顶部 HUD 感知、两阶段随机森林 + Platt 校准、纯 Python 推理、模板计划缓存与结果回填评估；204 项测试，全程只读不注入。
 
 ---
 
@@ -569,7 +589,7 @@ uv run --with numpy --with pandas --with pyarrow \
 
 ### 工程改进候选（按优先级）
 
-1. 一个启动脚本 + 一份 `config.json`，消除"开四个终端 + token 对不齐"
+1. ~~一个启动脚本 + 一份 `config.json`~~ 已实现：`python -m live.launcher`
 2. 把热键合并进 ticker（四个进程 → 三个）
 3. 启动器健康检查：端口、雷达心跳、Ollama 可达性
 4. 高置信度转点时限制 LLM 只能在转点候选里选（防止 1.5B 过度保守）

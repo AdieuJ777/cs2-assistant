@@ -1,5 +1,7 @@
 # CS2 决策助手：从 v1 到现阶段的功能总结
 
+> **历史文档（2026-11-05 快照）。** 当前研究结论见 [REPORT.md](REPORT.md)，排期/状态见 [ROADMAP.md](ROADMAP.md)，交接见 [HANDOFF.md](HANDOFF.md)。文中的“LLM 在候选内选择”已被“LLM 只写解释”取代。
+>
 > 截至 2026-11-05。本文只概括“实现的功能和演进”，完整实验结论见 `PROJECT_SUMMARY.md`，安装说明见 `../README.zh-CN.md`。
 
 ## 一句话总结

@@ -42,7 +42,7 @@ copy "C:\Users\22896\Desktop\TAGNet-CS2-main\cs2-assistant\live\gsi_config\games
 
 配置里的 token 默认是 `change-me`。改完配置后**完全重启 CS2**。
 
-> 如果使用自定义 token，必须同时修改三处：安装后的 GSI cfg、服务端 `--token`、采集端 `--token`。三者不一致会返回 403 或页面空白。
+> 默认 token 是 `change-me`。如果用 launcher，改 `config.json` 后复制它生成的 `gamestate_integration_cs2assistant.local.cfg`，不要用模板；手动模式则必须让安装后的 GSI cfg、服务端 `--token`、采集端 `--token` 三处一致，否则会返回 403 或页面空白。
 
 ### 2. 一键启动
 
@@ -152,7 +152,7 @@ cs2-assistant/
 - 不修改游戏
 - 雷达采集只截取屏幕左上角的雷达区域
 
-### 2. 统计模型/规则负责推断，LLM 只在候选中选择
+### 2. 统计模型/规则负责推断，LLM 只写解释
 
 多次实验表明：
 
@@ -163,10 +163,10 @@ cs2-assistant/
 因此当前架构是：
 
 ```text
-GSI + 雷达 -> 状态卡 -> 合法候选 -> 模板计划 / LLM 选择 -> 建议
+GSI + 雷达 -> 状态卡 -> 合法候选 -> 内核选中一条 -> LLM 只改写理由 -> 建议
 ```
 
-LLM 不自由生成动作：它只能从 `live/midround/` 预先算好的候选里选一个并改写文案；超时、输出非法或状态已变化时回退模板。买/保完全不使用 LLM。
+LLM 不能改变 `selected_id`、`action`、`target_area` 或 `call`；它只改写 `reason_short`，自己的选择与 call 仅记录在 `llm_selected_id` / `llm_call` 供审计。超时、输出非法或状态已变化时回退模板理由。买/保完全不使用 LLM。
 
 ### 3. 事件驱动，而不是固定时间快照
 
@@ -224,7 +224,7 @@ python live/analyze_shadow.py live/shadow_log.jsonl
 ## 当前限制
 
 - 只支持 Dust2、CT 方
-- 转点模型是研究级：@0.6 仍有约 16% 误转、34% 漏转；阈值固定 0.6，尚未按误转/漏转成本校准
+- 转点模型是研究级：artifact v3 用 Platt 校准，部署阈值 0.29（OOF 代价模型）；固定切分在误转:漏转=1:2 时约 21% 误转、27% 漏转，尚未在真实对局验证
 - 队友血量尚未从 HUD 读取，使用默认值并告警；敌人存活数已从顶部 HUD 读取（需匹配 `hud_alive_<宽>x<高>.json` 标定）
 - 雷达标定依赖固定 HUD 布局；改分辨率/HUD scale 需重新标定；旋转雷达可借 A/B 标签推导，但尚未完整实战验证
 - CS2 实战 GSI 不提供玩家坐标，定位依赖雷达 A/B 标签；标签被遮挡时会显示“无法定位”

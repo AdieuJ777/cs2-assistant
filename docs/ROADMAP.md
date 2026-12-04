@@ -4,7 +4,7 @@
 >
 > 与 [HANDOFF.md](HANDOFF.md) 的分工：HANDOFF 讲"是什么、为什么这么设计、怎么迁移"；本文只讲"研究问题、排期、依赖、验收、裁剪线"。
 >
-> 最后更新：2026-12-03　基线：`v0.4.0-alpha`（W0）　测试：204 项通过
+> 最后更新：2026-12-04　基线：`v0.4.0-alpha`（W0）　测试：204 项通过
 
 ---
 
@@ -16,7 +16,7 @@
 | 产品形态 | Dust2 / CT / solo queue 的局内决策助手：GSI + 屏幕雷达 → 买保 / 转守 / 中期一句指令 |
 | 代码完成度 | M1–M4 完成；三条链路打通；单屏 ticker + 全局热键可用 |
 | 验证完成度 | **M5 未开始**。真实对局只有约 5 分钟 / 4 回合 / 51 条计划 |
-| 最大阻塞 | ①雷达定位失败 45%　②LLM 真实对局 0/13 成功　③可评估样本仅 8 条 |
+| 最大阻塞 | ①雷达定位失败 45%　②M5 真实对局样本不足　③W7 需要更多职业 demo（premier 已补 10 场） |
 
 ### 已定决策（2026-12-03）
 
@@ -181,7 +181,7 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 
 > 「完整观测」只存在于训练数据，报告中须标明它是上界；线上只有缺失条件。
 
-**状态（2026-12-03）**：已完成。产物 `live/models/rotation_policy.json` 升到 version 2（43 维：40 原始 + 3 指示），状态卡新增 `provenance`（`measured` / `derived` / `unknown`），`results/enemy_visibility/missing_ablation_5s.json` 保存评估结果。5 折 GroupKFold：
+**状态（2026-12-03）**：已完成。W2 阶段的产物是 version 2（43 维：40 原始 + 3 指示）；W6 之后部署 artifact 升到 **version 3**（增加 Platt 校准与阈值 0.29）。状态卡新增 `provenance`（`measured` / `derived` / `unknown`），`results/enemy_visibility/missing_ablation_5s.json` 保存评估结果。5 折 GroupKFold：
 
 | 模型 | 条件 | Stage-1 AP | AUC | Brier | Stage-2 Top-1 | Top-2 |
 |---|---|---|---:|---:|---:|---:|
@@ -238,7 +238,7 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 - [x] 切分文件固定并有哈希
 - [x] 每个指标附 bootstrap 95% CI
 
-**状态（2026-12-03）**：框架已完成，当前是在**现有 3,792 条 / 9 场** pilot 数据上跑的表；`.dem` 扩充（并行 D）尚未做，扩充后需重跑 `make_splits.py` 和 `run_baselines.py`，哈希和 CI 会随之改变。
+**状态（2026-12-03，2026-12-04 补充）**：框架已完成，当前是在**现有 3,792 条 / 9 场 pro** 数据上跑的表。10 场 premier Dust2 已解析为**独立数据集**（4,260 条），没有混入 pro 固定切分；pro 扩充仍待更多 HLTV demo。任何来源的数据变化后都需重跑 `make_splits.py` 和 `run_baselines.py`，哈希和 CI 会随之改变。
 
 - 切分：`data/enemy_visibility/splits_5s.json`，按 `sha256("42:<match_id>")` 排序，5 训练 / 2 验证 / 2 测试场；数据集与切分哈希均已记录，`run_baselines.py` 会校验。
 - 一条命令：`.venv/Scripts/python.exe benchmarks/enemy_visibility/run_baselines.py`
@@ -353,8 +353,8 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 
 | 来源 | 比赛 | 回合 | 决策 | 转点 | 文件 |
 |---|---:|---:|---:|---:|---|
-| pro（HLTV 职业） | 9 | 204 | 3,792 | 858 | `event_decisions_5s_belief.parquet` |
-| premier（平台匹配） | 10 | 204 | 4,260 | 836 | `event_decisions_5s_premier.parquet` |
+| pro（HLTV 职业） | 9 | 194 | 3,792 | 858 | `event_decisions_5s_belief.parquet` |
+| premier（平台匹配） | 10 | 194 | 4,260 | 836 | `event_decisions_5s_premier.parquet` |
 | combined | 19 | 388 | 8,052 | 1,694 | `event_decisions_5s_combined.parquet` |
 
 premier 数据由 `parse_premier_demos.py`（只写 rounds/ticks/smokes/infernos）+ `build_event_dataset.py --parsed-root ... --source premier --belief` 构建；10 场全部解析成功，17–23 回合/场。
@@ -363,7 +363,7 @@ premier 数据由 `parse_premier_demos.py`（只写 rounds/ticks/smokes/infernos
 
 | 来源 | 缺失基线 AP | 信念+缺失 AP | 行级 95% CI | 比赛级 95% CI | 比赛级 p(≤0) |
 |---|---:|---:|---|---|---:|
-| pro | 0.541 | 0.549 | [-0.0014, 0.0204] | [-0.0049, 0.0199] | 0.142 |
+| pro | 0.541 | 0.549 | [-0.0014, 0.0194] | [-0.0049, 0.0199] | 0.142 |
 | premier | 0.495 | **0.507** | [0.0003, 0.0236] | [0.0007, 0.0243] | **0.018** |
 | combined | 0.531 | **0.542** | [0.0040, 0.0199] | [0.0030, 0.0199] | **0.004** |
 
@@ -393,7 +393,7 @@ premier 数据由 `parse_premier_demos.py`（只写 rounds/ticks/smokes/infernos
 - [x] 所有图表有对应生成脚本
 - [x] 局限章节明确写出样本量与置信区间
 
-**状态（2026-12-03，草案）**：已写 [REPORT.md](REPORT.md)，覆盖问题、系统、RQ1–RQ4 证据、校准/消融/代价表、限制与复现命令。W5（影子）、W1.3（回归集）、W7（扩数据后重跑）仍是未验证段落；报告已明确标注，不作为最终结论。图表由 `run_baselines.py` / `run_calibration.py` / `run_belief_ablation.py` 生成。
+**状态（2026-12-04，草案）**：已写 [REPORT.md](REPORT.md)，覆盖问题、系统、RQ1–RQ4 证据、校准/消融/代价表、限制与复现命令；W7 已按 pro/premier/combined 分开报告。W5（影子）、W1.3（回归集）、W7 的职业数据结论仍是未验证段落；报告已明确标注，不作为最终结论。图表由 `run_baselines.py` / `run_calibration.py` / `run_belief_ablation.py` 生成。
 
 ---
 
@@ -416,7 +416,7 @@ premier 数据由 `parse_premier_demos.py`（只写 rounds/ticks/smokes/infernos
 - [x] LLM 失败时 `reason_short` 回退模板理由
 - [x] 单测覆盖"LLM 选择被忽略"
 
-**状态（2026-12-03）**：已完成。`MidroundAgent._build_llm_plan` 以模板计划为基底，只替换 `reason_short`；`selected_id / action / target_area / call` 保持内核值。LLM 返回的 `selected_id` 与 `call` 仅记录在 `llm_selected_id` / `llm_call` 供审计。页面/小窗来源标签改为“内核建议 / 模型解释”。单测用“LLM 选最后一个候选并改写 call”验证选择被忽略。
+**状态（2026-12-04）**：已完成。`MidroundAgent._build_llm_plan` 以模板计划为基底，只替换 `reason_short`；`selected_id / action / target_area / call` 保持内核值。LLM 返回的 `selected_id` 与 `call` 仅记录在 `llm_selected_id` / `llm_call` 供审计。页面/小窗来源标签改为“内核建议 / 模型解释”。单测用“LLM 选最后一个候选并改写 call”验证选择被忽略。
 
 ### B · 启动器（3 人日，研究便利性）
 
@@ -436,7 +436,7 @@ premier 数据由 `parse_premier_demos.py`（只写 rounds/ticks/smokes/infernos
 
 全量测试（含 radar 依赖）+ ruff + `pyproject.toml`。
 
-**状态（2026-12-03）**：CI 已增加 `radar` job，安装 `requirements-radar.txt` 后跑全量 204 项测试，雷达解析/HUD 截图不再在 CI 中跳过。ruff 与 `pyproject.toml` 尚未接入（现有代码未做全库 lint，贸然接入会让 CI 变红）。
+**状态（2026-12-04）**：CI 已增加 `radar` job，安装 `requirements-radar.txt` 后跑全量 204 项测试，雷达解析/HUD 截图不再在 CI 中跳过。ruff 与 `pyproject.toml` 尚未接入（现有代码未做全库 lint，贸然接入会让 CI 变红）。
 
 ### D · `.dem` 数据扩充（3 人日）
 
@@ -445,6 +445,8 @@ CounterStrike-1K 已排除。用 Awpy 解析 20–50 场新 demo：
 - 复用现有 `build_event_dataset.py`，零改造
 - 目标：决策样本 3,792 → 10,000+
 - 按 match 记录来源，供 W4 切分
+
+**状态（2026-12-04）**：已解析 10 场 premier Dust2（`parse_premier_demos.py` + `build_event_dataset.py --parsed-root/--source`），新增 4,260 条决策；pro + premier 合并 8,052 条，仍未到 10,000。`demos/` 里另有 11 个非 Dust2 zip（6 ancient / 3 mirage / 1 inferno / 1 anubis），本项目暂不使用。下一步需要更多 HLTV 职业 Dust2 demo，或把 premier 作为独立总体做跨来源实验。
 
 ---
 
@@ -479,14 +481,14 @@ W4 ──► W7 ─────────────────────�
 
 ## 7. 里程碑
 
-| 里程碑 | 所需阶段 | 验收物 | 定位 |
-|---|---|---|---|
-| **M6 基线** | W0 | tag `v0.4.0-alpha` + release notes | 可回退起点 |
-| **M7 感知达标** | W1 | 定位率 >90% + 感知回归测试 | 后续实验前提 |
-| **M8 离线结论** | W2 W3 W4 | 基线表 + 缺失鲁棒性结论（RQ1/RQ2） | 报告主体 1/2 |
-| **M9 人类验证** | W5 | 20+ 条人工评分 | 定性证据 |
-| **M10 研究增量** | W6 W7 | 校准 + 信念状态消融（RQ3） | 报告主体 2/2 |
-| **M11 报告** | W8 | 可交付报告 + 复现脚本 | 项目交付 |
+| 里程碑 | 所需阶段 | 验收物 | 定位 | 状态（2026-12-04） |
+|---|---|---|---|---|
+| **M6 基线** | W0 | tag `v0.4.0-alpha` + release notes | 可回退起点 | ✅ 完成 |
+| **M7 感知达标** | W1 | 定位率 >90% + 感知回归测试 | 后续实验前提 | 🟡 埋点/HUD 完成；>90% 与回归集未验证 |
+| **M8 离线结论** | W2 W3 W4 | 基线表 + 缺失鲁棒性结论（RQ1/RQ2） | 报告主体 1/2 | 🟡 离线表完成；W3 无新影子局 |
+| **M9 人类验证** | W5 | 20+ 条人工评分 | 定性证据 | ❌ 未开始（需要真实对局） |
+| **M10 研究增量** | W6 W7 | 校准 + 信念状态消融（RQ3） | 报告主体 2/2 | 🟡 校准完成；W7 仅 premier/combined 显著 |
+| **M11 报告** | W8 | 可交付报告 + 复现脚本 | 项目交付 | 🟡 `REPORT.md` 草案 |
 
 ### 发布分层（附带产物，不是主线）
 
