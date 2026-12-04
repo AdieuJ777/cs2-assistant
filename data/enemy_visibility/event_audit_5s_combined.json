@@ -1,0 +1,17 @@
+{
+  "rows": 8052,
+  "matches": 19,
+  "sources": {
+    "premier": {
+      "matches": 10,
+      "rows": 4260,
+      "rotations": 836
+    },
+    "pro": {
+      "matches": 9,
+      "rows": 3792,
+      "rotations": 858
+    }
+  },
+  "note": "Concatenation of event_decisions_5s_belief.parquet (source=pro) and event_decisions_5s_premier.parquet (source=premier); the source column must be kept in every report."
+}

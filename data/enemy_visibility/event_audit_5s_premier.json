@@ -1,0 +1,103 @@
+{
+  "rows": 4260,
+  "events": 1438,
+  "matches": 10,
+  "rounds": 194,
+  "sample_hz": 10.67,
+  "horizon_seconds": 5.0,
+  "spot_cooldown_seconds": 2.0,
+  "per_match": {
+    "g161-n-20261031172645243841740_de_dust2": {
+      "events": 174,
+      "decisions": 515
+    },
+    "g161-n-20261113222443121786231_de_dust2": {
+      "events": 150,
+      "decisions": 419
+    },
+    "g161-n-20261114183318609163396_de_dust2": {
+      "events": 117,
+      "decisions": 333
+    },
+    "g161-n-20261116232428000685734_de_dust2": {
+      "events": 191,
+      "decisions": 507
+    },
+    "g161-n-20261118212901033638727_de_dust2": {
+      "events": 127,
+      "decisions": 377
+    },
+    "g161-n-20261118223947240389387_de_dust2": {
+      "events": 137,
+      "decisions": 437
+    },
+    "g161-n-20261121231107260981778_de_dust2": {
+      "events": 134,
+      "decisions": 470
+    },
+    "g161-n-20261122152719305072593_de_dust2": {
+      "events": 123,
+      "decisions": 352
+    },
+    "g161-n-20261127233035016066335_de_dust2": {
+      "events": 160,
+      "decisions": 434
+    },
+    "g173-n-20261121222020103698765_de_dust2": {
+      "events": 125,
+      "decisions": 416
+    }
+  },
+  "action_distribution": {
+    "HOLD": 3424,
+    "ROTATE_MID": 296,
+    "ROTATE_CT": 211,
+    "ROTATE_A": 181,
+    "ROTATE_B": 148
+  },
+  "affected_counts": {
+    "all": 4260,
+    "distance_le_2000": 3050,
+    "distance_le_1200": 1502,
+    "self_spots_enemy": 943
+  },
+  "enemy_feature_means": {
+    "enemy_alive_count": 3.9842723004694838,
+    "enemy_visible_count": 1.3751173708920188,
+    "enemy_unknown_count": 2.609154929577465,
+    "enemy_visible_ratio": 0.3837480438184664,
+    "enemy_nearest_distance": 1601.657352895788,
+    "enemy_mean_distance": 1653.3227239355904,
+    "enemy_nearest_relative_bearing": 10.404207159730772,
+    "enemy_team_nearest_distance": 785.0055354525026,
+    "enemy_visible_A": 0.7314553990610329,
+    "enemy_visible_B": 0.3274647887323944,
+    "enemy_visible_Mid": 0.2948356807511737,
+    "enemy_visible_CT": 0.014788732394366197,
+    "enemy_visible_other": 0.006572769953051643
+  },
+  "enemy_nearest_distance_quantiles": {
+    "0.25": 1039.6116970869443,
+    "0.5": 1488.5585670583923,
+    "0.75": 2078.728273804233,
+    "0.9": 2671.80676825452
+  },
+  "enemy_nearest_area_distribution": {
+    "A": 2160,
+    "B": 1055,
+    "Mid": 983,
+    "CT": 41,
+    "other": 21
+  },
+  "visibility_validation": {
+    "cross_side_kills": 1433,
+    "seen_rate_all": 0.6838799720865317,
+    "seen_rate_clean": 0.7227722772277227,
+    "clean_kills": 1313,
+    "seen_rate_through_smoke": 0.24,
+    "seen_rate_through_wall": 0.2549019607843137,
+    "median_angle_diff_clean": 0.5343606804132719,
+    "note": "The proxy is a 2D lower bound: no elevation, no wall penetration, smoke is a 144-unit circle."
+  },
+  "note": "Event-driven dataset. Rows are decisions for every alive CT at the moment the team first sees a T after a >=2 s gap. Label is the CT's macro area 5 s later. Enemy features are not available to the base arm."
+}

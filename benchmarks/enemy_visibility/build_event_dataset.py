@@ -107,6 +107,7 @@ def build_match(
     visibility: vis_module.Dust2Visibility,
     horizon_ticks: int = HORIZON_TICKS,
     belief: bool = False,
+    source: str = "pro",
 ) -> tuple[list[dict], dict]:
     rounds = pd.read_parquet(folder / "rounds.parquet").sort_values("round_num")
     ticks = load_ticks(folder)
@@ -351,6 +352,7 @@ def build_match(
                 decisions.append(
                     {
                         "match_id": folder.name,
+                        "source": source,
                         "round_num": round_num,
                         "event_id": f"{folder.name}:{round_num}:{int(tick)}",
                         "event_tick": int(tick),
@@ -509,6 +511,17 @@ def main() -> None:
     global SAMPLE_INTERVAL
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--match", action="append", help="Only build these match ids.")
+    parser.add_argument(
+        "--parsed-root",
+        type=Path,
+        default=PARSED_ROOT,
+        help="Root of per-match parsed demo folders (default: TAGNet pro data).",
+    )
+    parser.add_argument(
+        "--source",
+        default="pro",
+        help="Source label stored in every row, e.g. 'pro' or 'premier'.",
+    )
     parser.add_argument("--sample-every", type=int, default=SAMPLE_INTERVAL)
     parser.add_argument(
         "--horizon-seconds",
@@ -537,7 +550,9 @@ def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     centroids = bd.area_centroids()
     visibility = vis_module.Dust2Visibility()
-    folders = sorted(path for path in PARSED_ROOT.iterdir() if path.is_dir())
+    folders = sorted(
+        path for path in args.parsed_root.iterdir() if path.is_dir()
+    )
     if args.match:
         wanted = set(args.match)
         folders = [folder for folder in folders if folder.name in wanted]
@@ -550,7 +565,12 @@ def main() -> None:
     for folder in folders:
         print("building", folder.name)
         rows, summary = build_match(
-            folder, centroids, visibility, horizon_ticks, belief=args.belief
+            folder,
+            centroids,
+            visibility,
+            horizon_ticks,
+            belief=args.belief,
+            source=args.source,
         )
         print(f"  events={summary['events']} decisions={summary['decisions']}")
         match_summaries[folder.name] = summary

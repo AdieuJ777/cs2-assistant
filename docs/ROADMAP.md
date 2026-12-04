@@ -343,27 +343,37 @@ W8  研究报告               4     W5 W6 W7   可交付报告 + 复现脚本
 
 **完成定义**：
 
-- [ ] stage-1 AP 提升，且 95% CI 不跨 0
+- [ ] stage-1 AP 提升，且 95% CI 不跨 0（职业数据；premier / combined 已显著）
 - [x] 消融表完整（4 组）
 - [x] 明确区分"离线提升"与"线上未验证"
 
-**状态（2026-12-03，pilot）**：已实现并跑通，但**未达到统计显著**；按风险条款，结论要等 `.dem` 扩充（并行 D）。
+**状态（2026-12-04，pilot 扩充）**：pro 数据仍不显著；新增的 10 场 premier 数据和合并数据上，信念特征显著提升 Stage-1 AP。结论必须按来源分开陈述。
 
-- 构建：`build_event_dataset.py --belief` 增加 9 个特征（`belief_A/B/Mid/CT/other`、`belief_seen_fraction`、`unseen_duration_mean/max`、`never_seen_count`），τ=8 s；输出 `data/enemy_visibility/event_decisions_5s_belief.parquet`。
-- 评估：`run_belief_ablation.py`，5 折 GroupKFold OOF，所有组使用相同的线上缺失模拟；4 组消融：
+**数据**
 
-| 特征组 | AP | 95% CI | AUC | Stage-2 Top-1 |
-|---|---:|---|---:|---:|
-| 原始 40 维 | 0.546 | [0.512, 0.579] | 0.835 | 0.846 |
-| + 缺失指示 | 0.541 | [0.506, 0.576] | 0.834 | 0.844 |
-| + 信念占据 | **0.552** | [0.517, 0.587] | 0.837 | 0.836 |
-| 两者 | 0.549 | [0.515, 0.584] | 0.836 | 0.841 |
+| 来源 | 比赛 | 回合 | 决策 | 转点 | 文件 |
+|---|---:|---:|---:|---:|---|
+| pro（HLTV 职业） | 9 | 194 | 3,792 | 858 | `event_decisions_5s_belief.parquet` |
+| premier（平台匹配） | 10 | 194 | 4,260 | 836 | `event_decisions_5s_premier.parquet` |
+| combined | 19 | 388 | 8,052 | 1,694 | `event_decisions_5s_combined.parquet` |
 
-- RQ3 关键对比：信念+缺失 相对 缺失 的 AP 差 = **+0.0089**，95% CI **[-0.0014, 0.0194]**，p(≤0)=0.05。CI 跨 0，**不能声称提升**。
-- 信念特征在重要性中排第 9–11 位（`belief_B` 约 0.028、`belief_A` 约 0.017），信号弱于空间距离特征。
-- 因此部署 artifact 仍是 v3（不含信念特征）；W7 的“提升”结论必须等 8,000+ 样本重跑。
+premier 数据由 `parse_premier_demos.py`（只写 rounds/ticks/smokes/infernos）+ `build_event_dataset.py --parsed-root ... --source premier --belief` 构建；10 场全部解析成功，17–23 回合/场。
 
-**风险已兑现**：9 场 / 3,792 条不足以区分 +1 AP 点与噪声。下一步应优先并行 D（`.dem` 扩充到 20–50 场）再重跑 W7。
+**RQ3 关键对比（5 折 GroupKFold OOF，信念+缺失 − 缺失）**
+
+| 来源 | 缺失基线 AP | 信念+缺失 AP | 行级 95% CI | 比赛级 95% CI | 比赛级 p(≤0) |
+|---|---:|---:|---|---|---:|
+| pro | 0.541 | 0.549 | [-0.0014, 0.0194] | [-0.0049, 0.0199] | 0.142 |
+| premier | 0.495 | **0.507** | [0.0003, 0.0236] | [0.0007, 0.0243] | **0.018** |
+| combined | 0.531 | **0.542** | [0.0040, 0.0199] | [0.0030, 0.0199] | **0.004** |
+
+- **pro**：+0.9 AP 点，但行级与比赛级 CI 都跨 0，**不能声称提升**。
+- **premier**：+1.2 AP 点，比赛级 CI 不跨 0（p=0.018）；这是更接近 solo queue 的分布，但不是职业赛。
+- **combined**：+1.2 AP 点，比赛级 CI [0.0030, 0.0199]，p=0.004。主要由 premier 驱动，不能当作职业数据结论。
+- 因此部署 artifact 仍是 pro-trained v3，不含信念特征；是否训练 premier 版本等 W5 真实对局验证后再决定。
+- 数据来源必须在所有 W4/W7 表中保留；`event_audit_5s_combined.json` 记录了 pro/premier 的行数、转点数和 source 列约定。
+
+**限制**：premier 与 pro 是不同的观测总体；premier 的胜利者/站位习惯、玩家水平和道具使用都与 HLTV 职业不同。W7 的“对职业数据有效”仍未证明。
 
 ---
 

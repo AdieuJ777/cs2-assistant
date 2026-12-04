@@ -283,10 +283,31 @@ OOF predictions:
 | + belief occupancy | 0.552 | [0.517, 0.587] | 0.836 |
 | both | 0.549 | [0.515, 0.584] | 0.841 |
 
-Belief + missing minus missing: +0.0089 AP, 95% CI [-0.0014, 0.0194],
-p(<=0)=0.05. The pilot is inconclusive; the effect is not distinguishable from
-noise with 9 matches, so belief features are **not** in the deployed artifact.
-Re-run after the `.dem` expansion.
+Belief + missing minus missing on the 9 pro matches: +0.0089 AP, row CI
+[-0.0014, 0.0194], match-bootstrap CI [-0.0049, 0.0199], p=0.142 — **not
+significant**.
+
+With the 10 premier demos (see below), the picture changes by source:
+
+| Source | Matches | Rows | Missing AP | Belief+missing AP | Match-bootstrap CI | p |
+|---|---:|---:|---:|---:|---|---:|
+| pro | 9 | 3,792 | 0.541 | 0.549 | [-0.0049, 0.0199] | 0.142 |
+| premier | 10 | 4,260 | 0.495 | 0.507 | [0.0007, 0.0243] | 0.018 |
+| combined | 19 | 8,052 | 0.531 | 0.542 | [0.0030, 0.0199] | 0.004 |
+
+Premier/combined are significant, but the effect is driven by the non-pro
+population; the professional-data claim is still unproven. Belief features stay
+out of the deployed pro-trained artifact.
+
+### Premier demos
+
+`parse_premier_demos.py` parses the 10 Dust2 zips from `demos/` into
+`TAGNet-CS2-main/data/parsed_premier/` (rounds/ticks/smokes/infernos only).
+`build_event_dataset.py --parsed-root ... --source premier --belief` writes
+`data/enemy_visibility/event_decisions_5s_premier.parquet` (10 matches, 194
+rounds, 4,260 decisions). `event_decisions_5s_combined.parquet` is the pro +
+premier concatenation with a `source` column; provenance is in
+`event_audit_5s_combined.json`.
 
 ## Next
 

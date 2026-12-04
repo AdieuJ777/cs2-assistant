@@ -24,9 +24,16 @@ number follows PEP 440.
   W5/W1.3/W7 follow-up sections are explicitly marked unverified.
 - W7 pilot belief-state features: `build_event_dataset.py --belief` adds a
   decayed last-seen area distribution (tau 8 s) plus unseen-duration features.
-  `run_belief_ablation.py` evaluates four groups with GroupKFold OOF. The pilot
-  is inconclusive: +0.9 AP point over the missing-aware baseline, 95% CI
-  [-0.0014, 0.0194], p(<=0)=0.05; not deployed.
+  `run_belief_ablation.py` evaluates four groups with GroupKFold OOF. On the 9
+  professional matches the effect is not significant (+0.9 AP, match CI
+  [-0.0049, 0.0199], p=0.142); on 10 premier matches and the combined 8,052
+  rows it is significant (+1.2 AP, match CI [0.0030, 0.0199], p=0.004). The
+  professional claim remains unproven; belief features are not deployed.
+- Premier data pipeline: `parse_premier_demos.py` parses the 10 Dust2 zips in
+  `demos/` into per-match tables; `build_event_dataset.py --parsed-root
+  --source premier --belief` writes `event_decisions_5s_premier.parquet`
+  (10 matches / 194 rounds / 4,260 decisions). `event_decisions_5s_combined.parquet`
+  concatenates pro + premier with a `source` column and an audit file.
 - W6 calibration and cost threshold. `run_calibration.py` evaluates raw, Platt
   and isotonic probabilities on the fixed split; Platt is selected (test ECE
   0.185 -> 0.039, Brier 0.162 -> 0.127). A cost model (false rotation 1,

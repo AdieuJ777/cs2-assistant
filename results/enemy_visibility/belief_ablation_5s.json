@@ -7,8 +7,8 @@
     "no_missing_no_belief": {
       "ap": 0.5457408076486248,
       "auc": 0.8350422583551419,
-      "brier": 0.15945288538114316,
-      "ece": 0.16945330932928412,
+      "brier": 0.15945288538114313,
+      "ece": 0.1694533093292841,
       "stage2_top1": 0.8461538461538461,
       "stage2_top2": 0.9755244755244755,
       "ap_ci": [
@@ -148,6 +148,14 @@
       0.01941090423276466
     ],
     "p_le_zero": 0.05
+  },
+  "belief_vs_missing_ap_difference_match_bootstrap": {
+    "mean": 0.00791640024016192,
+    "ci": [
+      -0.004873411680005995,
+      0.019940849417460074
+    ],
+    "p_le_zero": 0.142
   },
   "note": "Pilot on 9 matches. GroupKFold OOF predictions; row bootstrap ignores match clustering. Belief occupancy uses team-visible enemies and an 8 s exponential decay."
 }

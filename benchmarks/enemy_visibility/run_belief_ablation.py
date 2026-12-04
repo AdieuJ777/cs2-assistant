@@ -176,6 +176,43 @@ def bootstrap_ap_difference(
     }
 
 
+def bootstrap_ap_difference_by_match(
+    truth: np.ndarray,
+    probability_a: np.ndarray,
+    probability_b: np.ndarray,
+    matches: np.ndarray,
+    *,
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> dict:
+    """Cluster bootstrap: resample matches, not rows."""
+    unique = np.asarray(sorted(set(matches)))
+    if len(unique) < 2:
+        return {"mean": None, "ci": [None, None], "p_le_zero": None}
+    indices_by_match = {
+        match: np.nonzero(matches == match)[0] for match in unique
+    }
+    rng = np.random.default_rng(seed)
+    diffs = []
+    for _ in range(n_boot):
+        chosen = rng.choice(unique, size=len(unique), replace=True)
+        indices = np.concatenate([indices_by_match[match] for match in chosen])
+        sample = truth[indices]
+        if len(np.unique(sample)) < 2:
+            continue
+        ap_a = average_precision_score(sample, probability_a[indices])
+        ap_b = average_precision_score(sample, probability_b[indices])
+        diffs.append(ap_a - ap_b)
+    if not diffs:
+        return {"mean": None, "ci": [None, None], "p_le_zero": None}
+    values = np.asarray(diffs)
+    return {
+        "mean": float(values.mean()),
+        "ci": [float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))],
+        "p_le_zero": float((values <= 0).mean()),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
@@ -253,6 +290,13 @@ def main() -> None:
         oof["missing_only"]["probability"],
         n_boot=args.bootstrap,
     )
+    match_delta = bootstrap_ap_difference_by_match(
+        y_rotate,
+        oof["belief_and_missing"]["probability"],
+        oof["missing_only"]["probability"],
+        df["match_id"].to_numpy(),
+        n_boot=args.bootstrap,
+    )
     payload = {
         "rows": int(len(df)),
         "matches": int(df["match_id"].nunique()),
@@ -260,6 +304,7 @@ def main() -> None:
         "tau_seconds": 8.0,
         "groups": results,
         "belief_vs_missing_ap_difference": delta,
+        "belief_vs_missing_ap_difference_match_bootstrap": match_delta,
         "note": (
             "Pilot on 9 matches. GroupKFold OOF predictions; row bootstrap "
             "ignores match clustering. Belief occupancy uses team-visible "
@@ -281,8 +326,13 @@ def main() -> None:
             f"{row['stage2_top1']:>7.3f}"
         )
     print(
-        "belief + missing - missing AP difference: "
+        "belief + missing - missing AP difference (row bootstrap): "
         f"mean={delta['mean']}, CI={delta['ci']}, p(<=0)={delta['p_le_zero']}"
+    )
+    print(
+        "belief + missing - missing AP difference (match bootstrap): "
+        f"mean={match_delta['mean']}, CI={match_delta['ci']}, "
+        f"p(<=0)={match_delta['p_le_zero']}"
     )
     print(f"wrote {args.output}")
 
